@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Loan Calculator - คำนวณสินเชื่อลดต้นลดดอก</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Google Sans', 'Prompt', -apple-system, Roboto, sans-serif;
+    }
+    .material-shadow-sm {
+      box-shadow: 0 1px 3px 0 rgba(60,64,67,0.15), 0 1px 2px 0 rgba(60,64,67,0.30);
+    }
+    .material-shadow-md {
+      box-shadow: 0 4px 6px -1px rgba(60,64,67,0.12), 0 2px 4px -1px rgba(60,64,67,0.24);
+    }
+    .material-shadow-lg {
+      box-shadow: 0 10px 25px -5px rgba(26, 115, 232, 0.12), 0 8px 10px -6px rgba(26, 115, 232, 0.08);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F8FAFD] text-[#1E293B] antialiased">
+
+  <!-- Header / Navbar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80 material-shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <a
+          href="../index.html"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors text-xs sm:text-sm font-medium shrink-0"
+          title="กลับหน้าแดชบอร์ด"
+        >
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span class="hidden md:inline">แดชบอร์ด</span>
+        </a>
+        <span class="text-slate-200 hidden md:inline">/</span>
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#1A73E8] to-[#4285F4] flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0">
+          <i data-lucide="calculator" class="w-6 h-6"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-bold text-[#1A73E8] tracking-tight flex items-center gap-2 truncate">
+            <span>Smart Loan Calculator</span>
+            <span class="text-xs px-2 py-0.5 font-medium rounded-full bg-blue-50 text-blue-700 border border-blue-200/60 hidden sm:inline-block shrink-0">
+              ลดต้นลดดอก (Effective Rate)
+            </span>
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block truncate">คำนวณค่างวด จำลองการโปะหนี้ และวิเคราะห์การประหยัดดอกเบี้ยแบบแม่นยำ</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="btn-export-csv"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all material-shadow-sm active:scale-95"
+          title="ส่งออกเป็นไฟล์ CSV"
+        >
+          <i data-lucide="download" class="w-3.5 h-3.5 text-[#1A73E8]"></i>
+          <span class="hidden sm:inline">ส่งออกตาราง</span> CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Highlight Banner / Quick Insight -->
+    <div id="highlight-banner" class="hidden relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#1A73E8] via-[#2B7DE9] to-[#0D9488] p-5 sm:p-6 text-white shadow-lg shadow-blue-600/15">
+      <div class="absolute top-0 right-0 -mt-8 -mr-8 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-6 h-6 text-yellow-300 animate-pulse"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded-md bg-white/20 text-xs font-medium uppercase tracking-wider">
+                ผลการโปะหนี้
+              </span>
+              <span class="text-xs text-blue-100">ผ่อนหมดไวกว่าเดิมแบบก้าวกระโดด</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold mt-1 text-white">
+              ปลดหนี้เร็วขึ้น <span id="banner-months-saved" class="text-yellow-300 underline decoration-yellow-400/60 decoration-2 underline-offset-4"></span>
+              &nbsp;และประหยัดดอกเบี้ยได้ <span id="banner-interest-saved" class="text-teal-200"></span>
+            </h2>
+          </div>
+        </div>
+        <div class="bg-white/15 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-white/20 text-right shrink-0">
+          <div class="text-xs text-blue-100">ระยะเวลาผ่อนคงเหลือจริง</div>
+          <div id="banner-actual-duration" class="text-lg font-bold text-white tracking-wide"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Two-Column Grid: Inputs (Left) & Summary Cards (Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- LEFT: Input Card (Material Elevation 2) -->
+      <div class="lg:col-span-5 space-y-6">
+        <div class="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/80 material-shadow-sm space-y-6">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#1A73E8] flex items-center justify-center font-bold">
+                1
+              </div>
+              <h3 class="font-bold text-slate-800 text-base sm:text-lg">ข้อมูลสินเชื่อเงินกู้</h3>
+            </div>
+            <span class="text-xs text-slate-400">กรอกเพื่อคำนวณทันที</span>
+          </div>
+
+          <!-- 1. Loan Amount -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <label for="input-loan-amount" class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="dollar-sign" class="w-4 h-4 text-[#1A73E8]"></i>
+                วงเงินกู้ (บาท)
+              </label>
+              <span id="badge-loan-amount" class="text-xs font-bold text-[#1A73E8] bg-blue-50 px-2 py-0.5 rounded-full">
+                1,000,000.00 ฿
+              </span>
+            </div>
+            <div class="relative rounded-2xl border border-slate-200 focus-within:border-[#1A73E8] focus-within:ring-2 focus-within:ring-blue-100 transition-all bg-slate-50/50">
+              <input
+                id="input-loan-amount"
+                type="number"
+                value="1000000"
+                placeholder="เช่น 1,000,000"
+                class="w-full px-4 py-3 bg-transparent text-slate-800 font-semibold text-base focus:outline-none rounded-2xl"
+              />
+            </div>
+            <!-- Preset Chips -->
+            <div id="amount-presets" class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" data-amount="500000" class="amount-preset-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#1A73E8] text-slate-600 transition-colors font-medium">500k</button>
+              <button type="button" data-amount="1000000" class="amount-preset-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#1A73E8] text-slate-600 transition-colors font-medium">1.00M</button>
+              <button type="button" data-amount="2000000" class="amount-preset-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#1A73E8] text-slate-600 transition-colors font-medium">2.00M</button>
+              <button type="button" data-amount="3000000" class="amount-preset-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#1A73E8] text-slate-600 transition-colors font-medium">3.00M</button>
+              <button type="button" data-amount="5000000" class="amount-preset-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#1A73E8] text-slate-600 transition-colors font-medium">5.00M</button>
+              <button type="button" id="btn-add-500k" class="text-xs px-2.5 py-1 rounded-lg bg-blue-50 text-[#1A73E8] hover:bg-blue-100 font-semibold transition-colors">+5แสน</button>
+            </div>
+          </div>
+
+          <!-- 2. Interest Rate -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <label for="input-interest-rate" class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="percent" class="w-4 h-4 text-[#1A73E8]"></i>
+                อัตราดอกเบี้ยต่อปี (% ต่อปี)
+              </label>
+              <span class="text-xs text-slate-500 font-medium">Effective Rate</span>
+            </div>
+            <div class="relative rounded-2xl border border-slate-200 focus-within:border-[#1A73E8] focus-within:ring-2 focus-within:ring-blue-100 transition-all bg-slate-50/50">
+              <input
+                id="input-interest-rate"
+                type="number"
+                step="0.05"
+                value="5.5"
+                placeholder="เช่น 5.5"
+                class="w-full px-4 py-3 pr-10 bg-transparent text-slate-800 font-semibold text-base focus:outline-none rounded-2xl"
+              />
+              <span class="absolute right-4 top-3.5 text-slate-400 font-medium text-sm">%</span>
+            </div>
+            <!-- Preset Interest Chips -->
+            <div id="rate-presets" class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" data-rate="2.5" class="rate-preset-btn text-xs px-2.5 py-1 rounded-lg transition-colors font-medium">2.5%</button>
+              <button type="button" data-rate="3.5" class="rate-preset-btn text-xs px-2.5 py-1 rounded-lg transition-colors font-medium">3.5%</button>
+              <button type="button" data-rate="4.5" class="rate-preset-btn text-xs px-2.5 py-1 rounded-lg transition-colors font-medium">4.5%</button>
+              <button type="button" data-rate="5.5" class="rate-preset-btn text-xs px-2.5 py-1 rounded-lg transition-colors font-medium">5.5%</button>
+              <button type="button" data-rate="6.5" class="rate-preset-btn text-xs px-2.5 py-1 rounded-lg transition-colors font-medium">6.5%</button>
+              <button type="button" data-rate="7.25" class="rate-preset-btn text-xs px-2.5 py-1 rounded-lg transition-colors font-medium">7.25%</button>
+            </div>
+          </div>
+
+          <!-- 3. Loan Term (Years & Months) -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <label for="input-term-years" class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="calendar" class="w-4 h-4 text-[#1A73E8]"></i>
+                ระยะเวลาที่ขอกู้
+              </label>
+              <span id="badge-total-term" class="text-xs font-bold text-slate-700">
+                360 งวด (30 ปี)
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="relative rounded-2xl border border-slate-200 focus-within:border-[#1A73E8] focus-within:ring-2 focus-within:ring-blue-100 transition-all bg-slate-50/50">
+                <input
+                  id="input-term-years"
+                  type="number"
+                  value="30"
+                  placeholder="30"
+                  class="w-full px-4 py-3 pr-10 bg-transparent text-slate-800 font-semibold text-base focus:outline-none rounded-2xl"
+                />
+                <span class="absolute right-3.5 top-3.5 text-slate-400 font-medium text-xs">ปี</span>
+              </div>
+              <div class="relative rounded-2xl border border-slate-200 focus-within:border-[#1A73E8] focus-within:ring-2 focus-within:ring-blue-100 transition-all bg-slate-50/50">
+                <input
+                  id="input-term-months"
+                  type="number"
+                  value=""
+                  placeholder="0"
+                  class="w-full px-4 py-3 pr-12 bg-transparent text-slate-800 font-semibold text-base focus:outline-none rounded-2xl"
+                />
+                <span class="absolute right-3.5 top-3.5 text-slate-400 font-medium text-xs">เดือน</span>
+              </div>
+            </div>
+            <!-- Year presets -->
+            <div id="year-presets" class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" data-years="10" class="year-preset-btn text-xs px-2.5 py-1 rounded-lg transition-colors font-medium">10 ปี</button>
+              <button type="button" data-years="15" class="year-preset-btn text-xs px-2.5 py-1 rounded-lg transition-colors font-medium">15 ปี</button>
+              <button type="button" data-years="20" class="year-preset-btn text-xs px-2.5 py-1 rounded-lg transition-colors font-medium">20 ปี</button>
+              <button type="button" data-years="25" class="year-preset-btn text-xs px-2.5 py-1 rounded-lg transition-colors font-medium">25 ปี</button>
+              <button type="button" data-years="30" class="year-preset-btn text-xs px-2.5 py-1 rounded-lg transition-colors font-medium">30 ปี</button>
+            </div>
+          </div>
+
+          <!-- SECTION: Prepayment / จ่ายค่างวดเกิน (โปะหนี้) -->
+          <div class="pt-4 border-t border-slate-100 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-teal-50 text-[#0D9488] flex items-center justify-center font-bold shrink-0">
+                  2
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-800 text-base">จำลองจ่ายค่างวดเกิน (โปะเพิ่ม)</h3>
+                  <p class="text-xs text-slate-500">เงินที่โปะจะไปตัดเงินต้นโดยตรง ลดดอกเบี้ยงวดถัดไป</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Switch between monthly extra vs one-time lump sum -->
+            <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-2xl text-xs font-semibold">
+              <button
+                id="btn-mode-monthly"
+                type="button"
+                class="py-2 rounded-xl transition-all bg-white text-[#1A73E8] material-shadow-sm"
+              >
+                โปะสม่ำเสมอทุกเดือน
+              </button>
+              <button
+                id="btn-mode-lumpsum"
+                type="button"
+                class="py-2 rounded-xl transition-all text-slate-600 hover:text-slate-900"
+              >
+                โปะก้อนเดียวก้อนใหญ่
+              </button>
+            </div>
+
+            <div class="space-y-3">
+              <div class="flex justify-between items-center">
+                <label id="label-extra-payment" for="input-extra-payment" class="text-xs font-semibold text-slate-700">
+                  จำนวนเงินที่โปะเพิ่มต่อเดือน (บาท)
+                </label>
+                <span id="badge-extra-payment" class="text-xs font-bold text-[#0D9488]">
+                  +฿2,000.00
+                </span>
+              </div>
+              <div class="relative rounded-2xl border border-teal-200 focus-within:border-[#0D9488] focus-within:ring-2 focus-within:ring-teal-100 transition-all bg-teal-50/20">
+                <input
+                  id="input-extra-payment"
+                  type="number"
+                  value="2000"
+                  placeholder="เช่น 2,000"
+                  class="w-full px-4 py-3 pr-12 bg-transparent text-slate-800 font-semibold text-base focus:outline-none rounded-2xl"
+                />
+                <span class="absolute right-4 top-3.5 text-teal-600 font-medium text-xs">บาท</span>
+              </div>
+
+              <!-- Prepayment Quick Chips -->
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-extra="500" class="extra-preset-btn text-xs px-2 py-0.5 rounded-md bg-teal-50 text-[#0D9488] hover:bg-teal-100 font-medium transition-colors">+500</button>
+                <button type="button" data-extra="1000" class="extra-preset-btn text-xs px-2 py-0.5 rounded-md bg-teal-50 text-[#0D9488] hover:bg-teal-100 font-medium transition-colors">+1,000</button>
+                <button type="button" data-extra="2000" class="extra-preset-btn text-xs px-2 py-0.5 rounded-md bg-teal-50 text-[#0D9488] hover:bg-teal-100 font-medium transition-colors">+2,000</button>
+                <button type="button" data-extra="5000" class="extra-preset-btn text-xs px-2 py-0.5 rounded-md bg-teal-50 text-[#0D9488] hover:bg-teal-100 font-medium transition-colors">+5,000</button>
+                <button type="button" data-extra="10000" class="extra-preset-btn text-xs px-2 py-0.5 rounded-md bg-teal-50 text-[#0D9488] hover:bg-teal-100 font-medium transition-colors">+10,000</button>
+                <button type="button" data-extra="20000" class="extra-preset-btn text-xs px-2 py-0.5 rounded-md bg-teal-50 text-[#0D9488] hover:bg-teal-100 font-medium transition-colors">+20,000</button>
+                <button type="button" data-extra="0" class="extra-preset-btn text-xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium transition-colors">ไม่โปะ (0)</button>
+              </div>
+
+              <!-- Start Month -->
+              <div class="flex items-center justify-between pt-2">
+                <label for="input-extra-start-month" class="text-xs text-slate-600">เริ่มโปะตั้งแต่งวดที่:</label>
+                <div class="flex items-center gap-2">
+                  <input
+                    id="input-extra-start-month"
+                    type="number"
+                    min="1"
+                    max="360"
+                    value="1"
+                    class="w-20 px-3 py-1.5 text-xs text-center font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1A73E8]"
+                  />
+                  <span id="badge-extra-start-duration" class="text-xs text-slate-500">
+                    (1 เดือน)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Reset custom overrides if any exist -->
+            <div id="custom-extras-alert" class="hidden flex items-center justify-between p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                <span id="custom-extras-count-text">มีการแก้ไขยอดโปะเฉพาะงวด (0 งวด)</span>
+              </div>
+              <button
+                id="btn-reset-custom-extras"
+                type="button"
+                class="underline font-semibold hover:text-amber-900 shrink-0 ml-2"
+              >
+                ล้างค่าพิเศษ
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Tips Box -->
+        <div class="rounded-3xl bg-blue-50/80 border border-blue-100 p-4 sm:p-5 flex items-start gap-3.5">
+          <div class="w-8 h-8 rounded-xl bg-blue-100 text-[#1A73E8] flex items-center justify-center shrink-0">
+            <i data-lucide="help-circle" class="w-4 h-4"></i>
+          </div>
+          <div class="text-xs text-slate-600 space-y-1">
+            <p class="font-semibold text-[#1A73E8]">ทำไมการผ่อนแบบลดต้นลดดอก (Effective Rate) ยิ่งโปะยิ่งคุ้ม?</p>
+            <p>
+              ดอกเบี้ยจะคำนวณจาก <strong>เงินต้นคงเหลือจริง</strong> ในแต่ละวัน/เดือน เมื่อเราจ่ายเงินเกินค่างวดปกติ ส่วนที่เกินจะถูกนำไป <strong>หักเงินต้นทั้งหมด</strong> ทันที ทำให้ในงวดถัดไป ดอกเบี้ยจะลดลง เงินต้นจะถูกตัดมากขึ้นแบบทบต้นทวีคูณ
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Results, Graphs & Metrics (Material Cards) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- 4 Summary Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+          <!-- Card 1: Standard Monthly Installment -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/80 material-shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">ค่างวดปกติต่อเดือน</span>
+              <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#1A73E8] flex items-center justify-center">
+                <i data-lucide="calendar" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3">
+              <div id="metric-standard-pmt" class="text-2xl sm:text-3xl font-bold text-slate-900">฿0.00</div>
+              <div class="text-xs text-slate-400 mt-1 flex items-center gap-1 flex-wrap">
+                <span>ยอดจ่ายจริงรวมโปะ:</span>
+                <strong id="metric-actual-monthly-pmt" class="text-teal-700 font-bold">฿0.00</strong>
+                <span>/เดือน</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Actual Total Interest -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/80 material-shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">ดอกเบี้ยรวมทั้งหมด</span>
+              <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="trending-down" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3">
+              <div id="metric-total-interest" class="text-2xl sm:text-3xl font-bold text-amber-600">฿0.00</div>
+              <div id="metric-interest-saved-sub" class="text-xs text-slate-500 mt-1"></div>
+            </div>
+          </div>
+
+          <!-- Card 3: Total Repayment Amount -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/80 material-shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">ยอดจ่ายรวมทั้งสัญญา</span>
+              <div class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3">
+              <div id="metric-total-paid" class="text-2xl sm:text-3xl font-bold text-slate-900">฿0.00</div>
+              <div id="metric-total-paid-sub" class="text-xs text-slate-400 mt-1"></div>
+            </div>
+          </div>
+
+          <!-- Card 4: Actual Loan Term -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/80 material-shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">ระยะเวลาผ่อนจริง</span>
+              <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3">
+              <div id="metric-actual-term" class="text-2xl sm:text-3xl font-bold text-teal-700">0 เดือน</div>
+              <div id="metric-actual-term-sub" class="text-xs text-slate-500 mt-1"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Visual Graphs / Analysis Card -->
+        <div class="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/80 material-shadow-sm space-y-6">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                <i data-lucide="pie-chart" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-800 text-base sm:text-lg">สรุปสัดส่วนเงินต้นเทียบกับดอกเบี้ย</h3>
+                <p class="text-xs text-slate-500">เปรียบเทียบระหว่างเงินต้นแท้จริงกับดอกเบี้ยที่ต้องจ่าย</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dual Visual: Donut Chart & Progress Bars -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+
+            <!-- SVG Donut Chart (Col 5) -->
+            <div class="md:col-span-5 flex flex-col items-center justify-center">
+              <div class="relative w-44 h-44">
+                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 140 140">
+                  <!-- Background Track -->
+                  <circle cx="70" cy="70" r="58" fill="transparent" stroke="#E2E8F0" stroke-width="16"></circle>
+                  <!-- Principal Arc (Blue) -->
+                  <circle
+                    id="donut-principal-arc"
+                    cx="70"
+                    cy="70"
+                    r="58"
+                    fill="transparent"
+                    stroke="#1A73E8"
+                    stroke-width="16"
+                    stroke-dasharray="0 364.42"
+                    stroke-linecap="round"
+                    class="transition-all duration-700 ease-out"
+                  ></circle>
+                  <!-- Interest Arc (Amber) -->
+                  <circle
+                    id="donut-interest-arc"
+                    cx="70"
+                    cy="70"
+                    r="58"
+                    fill="transparent"
+                    stroke="#F59E0B"
+                    stroke-width="16"
+                    stroke-dasharray="0 364.42"
+                    stroke-dashoffset="0"
+                    stroke-linecap="round"
+                    class="transition-all duration-700 ease-out"
+                  ></circle>
+                </svg>
+                <!-- Donut Center text -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">เงินต้น</span>
+                  <span id="donut-principal-pct" class="text-base font-bold text-[#1A73E8]">0%</span>
+                </div>
+              </div>
+
+              <!-- Donut Legend -->
+              <div class="mt-4 space-y-1.5 w-full max-w-[200px] text-xs">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-[#1A73E8]"></span>
+                    <span class="text-slate-600 font-medium">เงินต้น:</span>
+                  </div>
+                  <span id="legend-principal" class="font-bold text-slate-800">฿0.00</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-[#F59E0B]"></span>
+                    <span class="text-slate-600 font-medium">ดอกเบี้ย:</span>
+                  </div>
+                  <span id="legend-interest" class="font-bold text-amber-600">฿0.00</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Progress Comparison Bars (Col 7) -->
+            <div class="md:col-span-7 space-y-5 bg-slate-50/70 p-4 sm:p-5 rounded-2xl border border-slate-100">
+              <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                เปรียบเทียบภาระหนี้ (ผ่อนปกติ vs โปะเพิ่ม)
+              </h4>
+
+              <!-- Normal Bar -->
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs font-medium gap-2">
+                  <span id="bar-normal-label" class="text-slate-600">ผ่อนตามสัญญาเดิม</span>
+                  <span id="bar-normal-total" class="font-bold text-slate-800 shrink-0">฿0.00</span>
+                </div>
+                <div class="h-3 w-full bg-slate-200 rounded-full overflow-hidden flex">
+                  <div id="bar-normal-principal" class="bg-[#1A73E8] h-full transition-all duration-500" style="width: 50%" title="เงินต้น"></div>
+                  <div id="bar-normal-interest" class="bg-amber-400 h-full transition-all duration-500" style="width: 50%" title="ดอกเบี้ยเดิม"></div>
+                </div>
+                <div class="flex justify-between text-[10px] text-slate-400">
+                  <span id="bar-normal-principal-sub">เงินต้น ฿0</span>
+                  <span id="bar-normal-interest-sub">ดอกเบี้ย ฿0</span>
+                </div>
+              </div>
+
+              <!-- With Extra Payment Bar -->
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs font-medium gap-2">
+                  <span class="text-teal-700 font-bold flex items-center gap-1">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-teal-600 shrink-0"></i>
+                    <span id="bar-actual-label">ผ่อนแบบโปะเพิ่ม</span>
+                  </span>
+                  <span id="bar-actual-total" class="font-bold text-teal-800 shrink-0">฿0.00</span>
+                </div>
+                <div class="h-3 w-full bg-slate-200 rounded-full overflow-hidden flex">
+                  <div id="bar-actual-principal" class="bg-[#1A73E8] h-full transition-all duration-500" style="width: 50%" title="เงินต้น"></div>
+                  <div id="bar-actual-interest" class="bg-teal-500 h-full transition-all duration-500" style="width: 50%" title="ดอกเบี้ยที่ลดลง"></div>
+                </div>
+                <div class="flex justify-between text-[10px] text-slate-500">
+                  <span id="bar-actual-principal-sub">เงินต้น ฿0</span>
+                  <span id="bar-actual-interest-sub" class="text-teal-600 font-semibold">ดอกเบี้ยลดเหลือ ฿0</span>
+                </div>
+              </div>
+
+              <!-- Quick Insight pill -->
+              <div id="comparison-saved-row" class="hidden pt-2 border-t border-slate-200/60 flex items-center justify-between text-xs">
+                <span class="text-slate-600">ลดระยะเวลาผ่อนลง:</span>
+                <span id="comparison-saved-badge" class="font-bold text-[#1A73E8] bg-blue-100/60 px-2 py-0.5 rounded-md"></span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Trajectory Timeline Chart (Remaining Balance Over Time) -->
+          <div class="pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-[#1A73E8]"></i>
+                เส้นทางยอดหนี้คงเหลือตามกาลเวลา (Balance Trajectory)
+              </h4>
+              <div class="flex items-center gap-3 text-[11px] font-medium">
+                <span class="flex items-center gap-1 text-slate-500">
+                  <span class="w-2.5 h-0.5 bg-slate-400"></span> ผ่อนปกติ
+                </span>
+                <span class="flex items-center gap-1 text-teal-700 font-bold">
+                  <span class="w-2.5 h-1 bg-teal-500 rounded"></span> ผ่อนแบบโปะเพิ่ม
+                </span>
+              </div>
+            </div>
+
+            <!-- SVG Line Chart -->
+            <div class="h-36 sm:h-44 w-full bg-slate-50 rounded-2xl p-3 border border-slate-100 relative flex flex-col">
+              <div class="flex-1 min-h-0">
+                <svg class="w-full h-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  <!-- Grid lines -->
+                  <line x1="0" y1="25" x2="100" y2="25" stroke="#E2E8F0" stroke-width="0.5" stroke-dasharray="2,2"></line>
+                  <line x1="0" y1="50" x2="100" y2="50" stroke="#E2E8F0" stroke-width="0.5" stroke-dasharray="2,2"></line>
+                  <line x1="0" y1="75" x2="100" y2="75" stroke="#E2E8F0" stroke-width="0.5" stroke-dasharray="2,2"></line>
+                  <!-- Normal curve -->
+                  <polyline
+                    id="trajectory-normal-line"
+                    fill="none"
+                    stroke="#94A3B8"
+                    stroke-width="1.5"
+                    stroke-dasharray="2,1"
+                    points="0,0 100,100"
+                  ></polyline>
+                  <!-- Actual (Extra) curve -->
+                  <polyline
+                    id="trajectory-actual-line"
+                    fill="none"
+                    stroke="#0D9488"
+                    stroke-width="2.5"
+                    points="0,0 100,100"
+                  ></polyline>
+                </svg>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                <span>งวดที่ 1 (เริ่มกู้)</span>
+                <span id="trajectory-mid-label">งวดที่ 180</span>
+                <span>หมดหนี้</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- SECTION: Amortization Schedule Table (Material Tabbed Card) -->
+    <div class="bg-white rounded-3xl border border-slate-200/80 material-shadow-sm overflow-hidden">
+
+      <!-- Table Header & View Switcher -->
+      <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#1A73E8] flex items-center justify-center font-bold shrink-0">
+              3
+            </div>
+            <h3 class="font-bold text-slate-800 text-lg">ตารางแจกแจงค่างวด (Amortization Schedule)</h3>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">
+            ดูการตัดเงินต้น ดอกเบี้ย และยอดหนี้คงเหลือแต่ละงวด สามารถคลิกปุ่ม "ระบุยอด" เพื่อเปลี่ยนยอดโปะเฉพาะงวดได้
+          </p>
+        </div>
+
+        <!-- View Mode Switcher Pills -->
+        <div class="flex items-center gap-1.5 p-1 bg-slate-100 rounded-2xl text-xs font-semibold self-stretch sm:self-auto justify-center">
+          <button
+            id="btn-tab-monthly"
+            type="button"
+            class="px-4 py-2 rounded-xl transition-all bg-white text-[#1A73E8] material-shadow-sm"
+          >
+            รายงวด (0 งวด)
+          </button>
+          <button
+            id="btn-tab-yearly"
+            type="button"
+            class="px-4 py-2 rounded-xl transition-all text-slate-600 hover:text-slate-900"
+          >
+            สรุปรายปี (0 ปี)
+          </button>
+        </div>
+      </div>
+
+      <!-- TABLE CONTAINER -->
+      <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+        <!-- MONTHLY TABLE -->
+        <table id="table-monthly" class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead class="sticky top-0 z-20 bg-slate-100/95 backdrop-blur text-slate-700 font-bold border-b border-slate-200">
+            <tr>
+              <th class="py-3.5 px-4 whitespace-nowrap">งวดที่</th>
+              <th class="py-3.5 px-4 text-right whitespace-nowrap">ยอดหนี้ต้นงวด</th>
+              <th class="py-3.5 px-4 text-right text-amber-700 whitespace-nowrap">ดอกเบี้ย</th>
+              <th class="py-3.5 px-4 text-right text-[#1A73E8] whitespace-nowrap">เงินต้นที่ตัด</th>
+              <th class="py-3.5 px-4 text-right text-teal-700 whitespace-nowrap">จ่ายโปะเพิ่ม</th>
+              <th class="py-3.5 px-4 text-right whitespace-nowrap">รวมจ่ายต่องวด</th>
+              <th class="py-3.5 px-4 text-right whitespace-nowrap">ยอดหนี้คงเหลือ</th>
+              <th class="py-3.5 px-3 text-center whitespace-nowrap">ปรับยอดโปะ</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-monthly" class="divide-y divide-slate-100 font-medium text-slate-700"></tbody>
+        </table>
+
+        <!-- YEARLY TABLE -->
+        <table id="table-yearly" class="hidden w-full text-left text-xs sm:text-sm border-collapse">
+          <thead class="sticky top-0 z-20 bg-slate-100/95 backdrop-blur text-slate-700 font-bold border-b border-slate-200">
+            <tr>
+              <th class="py-3.5 px-4 whitespace-nowrap">ปีที่</th>
+              <th class="py-3.5 px-4 text-right whitespace-nowrap">ยอดหนี้ต้นปี</th>
+              <th class="py-3.5 px-4 text-right text-amber-700 whitespace-nowrap">ดอกเบี้ยรวมรายปี</th>
+              <th class="py-3.5 px-4 text-right text-[#1A73E8] whitespace-nowrap">เงินต้นที่ตัดรวม</th>
+              <th class="py-3.5 px-4 text-right text-teal-700 whitespace-nowrap">เงินโปะเพิ่มรวม</th>
+              <th class="py-3.5 px-4 text-right whitespace-nowrap">รวมจ่ายทั้งปี</th>
+              <th class="py-3.5 px-4 text-right whitespace-nowrap">ยอดหนี้สิ้นปี</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-yearly" class="divide-y divide-slate-100 font-medium text-slate-700"></tbody>
+        </table>
+      </div>
+
+      <!-- Table Footer Banner -->
+      <div class="p-4 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-4 h-4 text-[#1A73E8] shrink-0"></i>
+          <span>การคำนวณอ้างอิงสูตรลดต้นลดดอกมาตรฐานสถาบันการเงินแห่งประเทศไทย</span>
+        </div>
+        <div id="table-footer-summary">
+          ยอดรวมทั้งสิ้น 0 งวด (0 เดือน)
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-12 py-6 border-t border-slate-200 bg-white text-center text-xs text-slate-400">
+    <p>© 2026 Effective Rate Loan Repayment Calculator • ออกแบบด้วย Material UI &amp; Google Sans</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
