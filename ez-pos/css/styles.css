@@ -1,0 +1,138 @@
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap');
+
+body {
+    font-family: 'Kanit', sans-serif;
+    background: linear-gradient(135deg, #f0fdf4 0%, #ecfeff 50%, #fefce8 100%);
+    background-attachment: fixed;
+}
+
+.glass-panel {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.06);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #16a34a 0%, #059669 100%);
+    color: #ffffff;
+    transition: all 0.2s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(22, 163, 74, 0.28);
+}
+
+.btn-primary:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.product-card {
+    transition: all 0.18s ease-in-out;
+    cursor: pointer;
+    border: 2px solid rgba(226, 232, 240, 0.8);
+}
+
+.product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.07);
+    border-color: #4ade80;
+}
+
+.product-card:active {
+    transform: scale(0.98);
+}
+
+.product-card.in-cart {
+    border-color: #22c55e;
+    background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+}
+
+@keyframes popPulse {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+}
+
+.pulse-added {
+    animation: popPulse 0.28s ease-out;
+}
+
+@keyframes fadeInSlide {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.cart-item-enter {
+    animation: fadeInSlide 0.22s ease-out;
+}
+
+/* Horizontal Category Pills Strip */
+.category-pills {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding-bottom: 0.35rem;
+    scrollbar-width: thin;
+}
+
+.category-pills::-webkit-scrollbar {
+    height: 5px;
+}
+
+.category-pills::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.03);
+}
+
+::-webkit-scrollbar-thumb {
+    background: #bbf7d0;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #86efac;
+}
+
+/* QR Code centering */
+#promptpay-qr img,
+#promptpay-qr canvas,
+#settings-qr-preview img,
+#settings-qr-preview canvas {
+    margin: 0 auto;
+    border-radius: 10px;
+    display: block;
+}
+
+/* Apps Script Code Viewer */
+.code-viewer {
+    background-color: #0f172a;
+    color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    border-radius: 0.75rem;
+    padding: 0.875rem;
+    max-height: 240px;
+    overflow: auto;
+    white-space: pre;
+    border: 1px solid #1e293b;
+}

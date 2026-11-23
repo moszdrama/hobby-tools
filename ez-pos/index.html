@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EZ-POS | ระบบขายหน้าร้านอย่างง่าย</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="text-slate-800 min-h-screen pb-12">
+
+    <!-- Demo Mode Banner (Shown when Apps Script URL is not set) -->
+    <div id="demo-mode-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-amber-900">
+            <div class="flex items-center gap-2 text-center sm:text-left">
+                <i class="fa-solid fa-flask text-amber-600"></i>
+                <span>
+                    <strong>โหมดทดลองใช้งาน (Demo Mode):</strong> ข้อมูลถูกบันทึกชั่วคราวในเบราว์เซอร์ของคุณ สามารถเชื่อมต่อ Google Sheets เพื่อใช้งานจริงได้ทุกเมื่อ
+                </span>
+            </div>
+            <button type="button" onclick="EzPos.settings.open('sheets')"
+                class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium transition-colors shadow-sm">
+                <i class="fa-solid fa-plug mr-1"></i> เชื่อมต่อ Google Sheets
+            </button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="max-w-7xl mx-auto pt-5 pb-5 px-4 md:px-8">
+        <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <div id="header-store-icon"
+                    class="w-14 h-14 rounded-2xl bg-emerald-100/80 border border-emerald-200 flex items-center justify-center shrink-0 shadow-sm">
+                    <span class="text-3xl leading-none">🏪</span>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 id="header-store-name" class="text-xl sm:text-2xl font-bold text-emerald-900 tracking-tight truncate">EZ-POS</h1>
+                        <button type="button" id="connection-status-badge" onclick="EzPos.settings.open('sheets')"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            <span>กำลังตรวจสอบ…</span>
+                        </button>
+                    </div>
+                    <p id="header-store-subtitle" class="text-xs sm:text-sm text-slate-500 truncate mt-0.5">ระบบขายหน้าร้านอย่างง่าย</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap justify-end">
+                <button type="button" onclick="EzPos.catalog.openManager('products')"
+                    class="flex items-center gap-2 text-xs sm:text-sm font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3.5 py-2.5 rounded-xl transition-all">
+                    <i class="fa-solid fa-tags"></i>
+                    <span>จัดการสินค้า / หมวดหมู่</span>
+                </button>
+                <button type="button" onclick="EzPos.settings.open('store')"
+                    class="flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 hover:border-indigo-300 px-3.5 py-2.5 rounded-xl transition-all shadow-sm">
+                    <i class="fa-solid fa-gear text-indigo-600"></i>
+                    <span>ตั้งค่า</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main POS Workspace -->
+    <main class="max-w-7xl mx-auto px-4 md:px-8 flex flex-col lg:flex-row gap-6">
+
+        <!-- Left Column: Products & Categories -->
+        <section class="lg:w-7/12 flex flex-col gap-4">
+            <div class="glass-panel rounded-2xl p-5 sm:p-6 flex flex-col h-full">
+                <div class="flex justify-between items-center gap-3 mb-4">
+                    <h2 class="text-lg sm:text-xl font-semibold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-boxes-stacked text-emerald-600"></i> รายการสินค้า
+                    </h2>
+                    <div class="flex flex-col items-end gap-0.5">
+                        <button type="button" id="btn-refresh-products" onclick="EzPos.catalog.loadCatalog(true)"
+                            class="flex items-center gap-1.5 text-xs sm:text-sm text-slate-600 hover:text-emerald-700 transition-colors px-2.5 py-1 rounded-lg hover:bg-emerald-50 border border-transparent hover:border-emerald-200"
+                            title="โหลดข้อมูลสินค้าใหม่">
+                            <i id="icon-refresh-products" class="fa-solid fa-rotate"></i>
+                            <span>รีเฟรช</span>
+                        </button>
+                        <span id="product-last-updated" class="text-[11px] text-slate-400 pr-1">ยังไม่ได้โหลด</span>
+                    </div>
+                </div>
+
+                <!-- Search + Category Filter -->
+                <div class="space-y-3 mb-5">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="product-search" placeholder="ค้นหาชื่อสินค้า หรือหมวดหมู่..."
+                            class="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent">
+                    </div>
+
+                    <div id="category-pills" class="category-pills">
+                        <!-- Category filter pills injected here -->
+                    </div>
+                </div>
+
+                <!-- Loading Spinner -->
+                <div id="product-loading" class="flex flex-col items-center justify-center py-14 gap-3 text-emerald-600">
+                    <i class="fa-solid fa-spinner fa-spin text-3xl"></i>
+                    <span class="text-sm text-slate-500">กำลังโหลดรายการสินค้า…</span>
+                </div>
+
+                <!-- Product Grid -->
+                <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5 flex-grow content-start hidden">
+                    <!-- Products injected here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Cart / Current Sale -->
+        <section class="lg:w-5/12 flex flex-col gap-4">
+            <div class="glass-panel rounded-2xl p-5 sm:p-6 flex flex-col h-full border-t-4 border-emerald-500">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <h2 class="text-lg sm:text-xl font-semibold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-cart-shopping text-emerald-600"></i>
+                        <span>รายการขาย</span>
+                        <span id="cart-count-badge" class="text-xs font-medium bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">0 รายการ</span>
+                    </h2>
+                    <button type="button" id="btn-clear-cart" onclick="EzPos.cart.clearCart()"
+                        class="hidden text-xs text-rose-500 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition-colors">
+                        <i class="fa-solid fa-trash-can mr-1"></i>ล้างตะกร้า
+                    </button>
+                </div>
+
+                <div class="flex-grow flex flex-col min-h-[320px]">
+                    <div id="cart-items" class="flex-grow space-y-2.5 overflow-y-auto pr-1 max-h-[460px]">
+                        <div id="empty-cart-msg"
+                            class="h-full flex flex-col items-center justify-center text-slate-400 gap-3 py-12">
+                            <i class="fa-solid fa-basket-shopping text-5xl opacity-20"></i>
+                            <p class="text-sm">กดที่สินค้าเพื่อเพิ่มลงตะกร้า</p>
+                            <p class="text-xs text-slate-400">กดปุ่ม ⋯ มุมการ์ดเพื่อระบุจำนวนเอง</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-slate-200">
+                        <div class="flex justify-between items-end mb-4">
+                            <span class="text-slate-500 font-medium text-sm">ยอดรวมทั้งหมด</span>
+                            <span id="cart-total" class="text-3xl font-bold text-emerald-700">฿0.00</span>
+                        </div>
+                        <button type="button" onclick="EzPos.cart.openPaymentModal()" id="btn-checkout"
+                            class="w-full btn-primary py-3.5 rounded-xl text-base sm:text-lg font-medium flex justify-center items-center gap-2 opacity-50 cursor-not-allowed"
+                            disabled>
+                            <i class="fa-solid fa-check-circle"></i> ชำระเงินและบันทึกขาย
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Order History Section (Server-side Pagination) -->
+    <section class="max-w-7xl mx-auto px-4 md:px-8 mt-8">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-5">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-semibold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-emerald-600"></i> ประวัติการขาย (Order History)
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                        <span>โหลดข้อมูลเฉพาะหน้าที่แสดง (คลิกที่แถวเพื่อดูรายละเอียดบิล)</span>
+                        <span>•</span>
+                        <span id="order-last-updated" class="text-slate-400">ยังไม่ได้โหลด</span>
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap justify-end">
+                    <div class="h-9 flex items-center gap-1.5 text-xs sm:text-sm text-slate-600 bg-white border border-slate-200 rounded-xl px-3 shadow-sm whitespace-nowrap">
+                        <span>แสดง</span>
+                        <select id="order-limit-select" onchange="EzPos.orders.changeLimit(this.value)"
+                            class="bg-transparent font-medium text-slate-800 focus:outline-none cursor-pointer">
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                        <span>/ หน้า</span>
+                    </div>
+
+                    <button type="button" id="btn-refresh-orders" onclick="EzPos.orders.loadPage(EzPos.orders.currentPage)"
+                        class="h-9 flex items-center gap-1.5 text-xs sm:text-sm text-slate-600 hover:text-emerald-700 transition-colors px-3 rounded-xl hover:bg-emerald-50 border border-slate-200 bg-white shadow-sm whitespace-nowrap">
+                        <i id="icon-refresh-orders" class="fa-solid fa-rotate"></i>
+                        <span>รีเฟรช</span>
+                    </button>
+
+                    <button type="button" onclick="EzPos.orders.openSalesSummaryModal()"
+                        class="h-9 text-xs sm:text-sm bg-indigo-600 hover:bg-indigo-700 text-white px-4 rounded-xl font-medium transition-colors flex items-center gap-2 shadow-sm whitespace-nowrap">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span>สรุปยอดขาย</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-emerald-50 text-emerald-900 text-xs sm:text-sm">
+                            <th class="p-3 rounded-tl-xl whitespace-nowrap">Order ID</th>
+                            <th class="p-3 whitespace-nowrap">วันเวลา</th>
+                            <th class="p-3 w-full">รายการสินค้า</th>
+                            <th class="p-3 whitespace-nowrap">ชำระโดย</th>
+                            <th class="p-3 text-right rounded-tr-xl whitespace-nowrap">ยอดรวมบิล</th>
+                        </tr>
+                    </thead>
+                    <tbody id="order-history-body" class="text-sm divide-y divide-slate-100">
+                        <tr>
+                            <td colspan="5" class="p-6 text-center text-slate-400">ยังไม่มีประวัติการขาย</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="order-history-pagination"></div>
+        </div>
+    </section>
+
+    <!-- Navigation Back -->
+    <div class="max-w-7xl mx-auto px-4 md:px-8 mt-6">
+        <a href="../index.html"
+            class="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-emerald-700 transition-colors">
+            <i class="fa-solid fa-arrow-left"></i> กลับไปหน้าหลักแอปพลิเคชัน
+        </a>
+    </div>
+
+    <!-- Shared Unit Datalist -->
+    <datalist id="unit-presets-list"></datalist>
+
+    <!-- ========================================== -->
+    <!-- MODALS                                     -->
+    <!-- ========================================== -->
+
+    <!-- 1. Add to Cart Modal (Qty / Unit / Price override) -->
+    <div id="addToCartModal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+        <div id="addToCartModalContent"
+            class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl transform scale-95 transition-transform duration-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="addToCartModalTitle" class="text-lg font-semibold text-slate-800 truncate pr-2">ระบุจำนวนและหน่วย</h3>
+                <button type="button" onclick="EzPos.cart.closeAddToCartModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-times text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">จำนวน (รองรับทศนิยม เช่น 1.5)</label>
+                    <input type="number" id="addToCartQty" min="0" step="any"
+                        class="w-full border border-slate-300 rounded-xl py-2.5 px-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">หน่วย</label>
+                        <input type="text" id="addToCartUnit" list="unit-presets-list"
+                            class="w-full border border-slate-300 rounded-xl py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">ราคา/หน่วย (฿)</label>
+                        <input type="number" id="addToCartPrice" min="0" step="any"
+                            class="w-full border border-slate-300 rounded-xl py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">หมายเหตุ (Note)</label>
+                    <input type="text" id="addToCartNote" oninput="EzPos.cart.onModalNoteInput()"
+                        placeholder="เช่น ไม่หวาน, หวานน้อย, แยกน้ำแข็ง"
+                        class="w-full border border-slate-300 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <div id="addToCartQuickNotes" class="flex flex-wrap gap-1.5 mt-2"></div>
+                </div>
+                <button type="button" onclick="EzPos.cart.confirmAddToCart()"
+                    class="w-full btn-primary py-3 rounded-xl font-medium">
+                    <i class="fa-solid fa-cart-plus mr-2"></i> เพิ่มลงตะกร้า
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Payment Modal -->
+    <div id="paymentModal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+        <div id="paymentModalContent"
+            class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl transform scale-95 transition-transform duration-200 max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-slate-800">
+                    <i class="fa-solid fa-credit-card text-emerald-600 mr-2"></i>ชำระเงิน
+                </h3>
+                <button type="button" onclick="EzPos.cart.closePaymentModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-times text-lg"></i>
+                </button>
+            </div>
+
+            <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-4 text-center mb-4">
+                <p class="text-xs text-emerald-700">ยอดรวมทั้งหมด</p>
+                <p id="payment-grand-total" class="text-3xl font-bold text-emerald-800">฿0.00</p>
+            </div>
+
+            <div class="flex gap-3 mb-4">
+                <button type="button" id="btn-cash" onclick="EzPos.cart.selectPaymentMethod('cash')"
+                    class="flex-1 py-3 rounded-xl border-2 border-slate-200 text-slate-500 font-medium flex flex-col items-center gap-1 transition-all">
+                    <i class="fa-solid fa-money-bill-wave text-xl"></i>
+                    <span class="text-sm">เงินสด</span>
+                </button>
+                <button type="button" id="btn-transfer" onclick="EzPos.cart.selectPaymentMethod('transfer')"
+                    class="flex-1 py-3 rounded-xl border-2 border-sky-500 bg-sky-50 text-sky-700 font-medium flex flex-col items-center gap-1 transition-all">
+                    <i class="fa-solid fa-qrcode text-xl"></i>
+                    <span class="text-sm">โอน / PromptPay</span>
+                </button>
+            </div>
+
+            <!-- Cash Section -->
+            <div id="cash-section" class="space-y-3 mb-5 hidden">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">รับเงินมา (บาท)</label>
+                    <input type="number" id="cash-received" min="0" step="any" placeholder="0"
+                        oninput="EzPos.cart.calculateChange()"
+                        class="w-full border border-slate-300 rounded-xl py-2.5 px-3 text-lg font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <div class="grid grid-cols-4 gap-1.5 mt-2">
+                        <button type="button" onclick="EzPos.cart.setQuickCash('exact')"
+                            class="py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-medium border border-emerald-200">พอดี</button>
+                        <button type="button" onclick="EzPos.cart.setQuickCash(100)"
+                            class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">฿100</button>
+                        <button type="button" onclick="EzPos.cart.setQuickCash(500)"
+                            class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">฿500</button>
+                        <button type="button" onclick="EzPos.cart.setQuickCash(1000)"
+                            class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">฿1,000</button>
+                    </div>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex justify-between items-center">
+                    <span class="text-slate-600 font-medium text-sm">เงินทอน</span>
+                    <span id="change-amount" class="text-2xl font-bold text-amber-700">฿0.00</span>
+                </div>
+            </div>
+
+            <!-- Transfer Section -->
+            <div id="transfer-section" class="mb-5">
+                <div id="promptpay-section" class="hidden">
+                    <div class="bg-gradient-to-b from-sky-50 to-indigo-50 border border-sky-200 rounded-xl p-4 text-center">
+                        <div class="flex items-center justify-center gap-2 mb-2">
+                            <span class="w-6 h-6 bg-sky-600 rounded-full text-white text-xs font-bold flex items-center justify-center">P</span>
+                            <span class="text-sm font-semibold text-sky-800">พร้อมเพย์ (PromptPay)</span>
+                        </div>
+                        <div id="promptpay-id-label" class="text-xs text-slate-500 mb-3"></div>
+                        <div id="promptpay-qr" class="flex justify-center mb-3"></div>
+                        <div id="promptpay-amount-label" class="text-sm font-semibold text-sky-800 mb-1"></div>
+                        <p class="text-[11px] text-slate-400">สแกน QR เพื่อชำระเงิน แล้วกดยืนยันด้านล่าง</p>
+                    </div>
+                </div>
+                <div id="transfer-no-qr" class="bg-sky-50 border border-sky-200 rounded-xl p-4 text-center">
+                    <i class="fa-solid fa-qrcode text-3xl text-sky-300 mb-2"></i>
+                    <p class="text-sm text-sky-800 mb-2">รับโอนเงินแล้วกดยืนยันได้เลย</p>
+                    <button type="button" onclick="EzPos.cart.closePaymentModal(); setTimeout(() => EzPos.settings.open('promptpay'), 260)"
+                        class="text-xs text-indigo-600 hover:text-indigo-800 underline">
+                        <i class="fa-solid fa-gear mr-1"></i>ตั้งค่า PromptPay เพื่อแสดง QR Code
+                    </button>
+                </div>
+            </div>
+
+            <button type="button" onclick="EzPos.cart.confirmPayment()" id="btn-confirm-payment"
+                class="w-full btn-primary py-3 rounded-xl font-medium flex justify-center items-center gap-2">
+                <i class="fa-solid fa-check"></i> ยืนยันและบันทึกบิล
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. Checkout Success Modal -->
+    <div id="successModal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+        <div id="successModalContent"
+            class="bg-white rounded-2xl p-6 sm:p-7 w-full max-w-md shadow-2xl text-center transform scale-95 transition-transform duration-200">
+            <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i class="fa-solid fa-check text-3xl text-emerald-600"></i>
+            </div>
+            <h3 class="text-xl font-semibold text-slate-800 mb-1">บันทึกการขายสำเร็จ</h3>
+            <p class="text-xs text-slate-500 mb-4">บันทึกข้อมูลเรียบร้อยแล้ว</p>
+
+            <div id="success-receipt-summary" class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-5 text-left"></div>
+
+            <button type="button" onclick="EzPos.cart.closeSuccessModal()" class="w-full btn-primary py-2.5 rounded-xl font-medium">
+                ปิดและเริ่มรายการใหม่
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. Order Detail Modal -->
+    <div id="orderDetailModal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+        <div id="orderDetailContent"
+            class="bg-white rounded-2xl p-6 w-full max-w-xl max-h-[88vh] flex flex-col shadow-2xl transform scale-95 transition-transform duration-200">
+            <div class="flex justify-between items-center mb-4 shrink-0">
+                <h3 class="text-lg font-semibold text-slate-800">
+                    <i class="fa-solid fa-receipt text-emerald-600 mr-2"></i>รายละเอียดบิล
+                </h3>
+                <button type="button" onclick="EzPos.orders.closeOrderDetail()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-times text-lg"></i>
+                </button>
+            </div>
+            <div id="orderDetailBody" class="overflow-y-auto flex-grow pr-1"></div>
+        </div>
+    </div>
+
+    <!-- 5. Sales Summary Modal -->
+    <div id="salesSummaryModal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+        <div id="salesSummaryContent"
+            class="bg-white rounded-2xl p-6 w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl transform scale-95 transition-transform duration-200">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 shrink-0">
+                <h3 class="text-lg font-semibold text-slate-800">
+                    <i class="fa-solid fa-chart-pie text-indigo-600 mr-2"></i>สรุปยอดขาย
+                </h3>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" id="summary-range-today" onclick="EzPos.orders.loadSummary('today')">วันนี้</button>
+                    <button type="button" id="summary-range-7d" onclick="EzPos.orders.loadSummary('7d')">7 วันล่าสุด</button>
+                    <button type="button" id="summary-range-month" onclick="EzPos.orders.loadSummary('month')">เดือนนี้</button>
+                    <button type="button" id="summary-range-all" onclick="EzPos.orders.loadSummary('all')">ทั้งหมด</button>
+                    <button type="button" onclick="EzPos.orders.closeSalesSummaryModal()" class="ml-2 text-slate-400 hover:text-slate-600 p-1">
+                        <i class="fa-solid fa-times text-lg"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="salesSummaryDetails" class="overflow-y-auto pr-1 space-y-5 flex-grow"></div>
+        </div>
+    </div>
+
+    <!-- 6. Catalog Manager Modal (Products & Categories CRUD) -->
+    <div id="catalogManagerModal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+        <div id="catalogManagerContent"
+            class="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl transform scale-95 transition-transform duration-200">
+            <div class="flex justify-between items-center mb-4 shrink-0">
+                <h3 class="text-lg font-semibold text-slate-800">
+                    <i class="fa-solid fa-tags text-emerald-600 mr-2"></i>จัดการสินค้าและหมวดหมู่
+                </h3>
+                <button type="button" onclick="EzPos.catalog.closeManager()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-times text-lg"></i>
+                </button>
+            </div>
+
+            <div class="flex gap-2 mb-4 shrink-0">
+                <button type="button" id="mgr-tab-btn-products" onclick="EzPos.catalog.switchManagerTab('products')">
+                    <i class="fa-solid fa-box mr-1"></i> สินค้า
+                </button>
+                <button type="button" id="mgr-tab-btn-categories" onclick="EzPos.catalog.switchManagerTab('categories')">
+                    <i class="fa-solid fa-layer-group mr-1"></i> หมวดหมู่สินค้า
+                </button>
+            </div>
+
+            <div class="overflow-y-auto flex-grow pr-1">
+                <!-- Products Panel -->
+                <div id="mgr-panel-products" class="space-y-5">
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h4 id="mgr-prod-form-title" class="text-sm font-semibold text-slate-700">เพิ่มสินค้าใหม่</h4>
+                            <button type="button" id="mgr-prod-cancel-btn" onclick="EzPos.catalog.resetProductForm()"
+                                class="hidden text-xs text-slate-500 hover:text-slate-700 underline">ยกเลิกแก้ไข</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อสินค้า</label>
+                                <input type="text" id="mgr-prod-name" placeholder="เช่น ชาไทยเย็น, ทุเรียนหมอนทอง"
+                                    class="w-full bg-white border border-slate-300 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">หมวดหมู่</label>
+                                <select id="mgr-prod-category"
+                                    class="w-full bg-white border border-slate-300 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">ราคาตั้งต้น (บาท)</label>
+                                <input type="number" id="mgr-prod-price" min="0" step="any" placeholder="0"
+                                    class="w-full bg-white border border-slate-300 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">หน่วยขาย</label>
+                                <input type="text" id="mgr-prod-unit" list="unit-presets-list" placeholder="เช่น ชิ้น, แก้ว, กิโลกรัม"
+                                    class="w-full bg-white border border-slate-300 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">ไอคอน (Emoji)</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="text" id="mgr-prod-icon" maxlength="4" value="🏷️"
+                                        class="w-14 text-center bg-white border border-slate-300 rounded-xl py-1.5 text-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <div id="mgr-prod-icon-presets" class="flex flex-wrap gap-1"></div>
+                                </div>
+                            </div>
+                            <label class="flex items-center gap-2 text-xs sm:text-sm text-slate-700 cursor-pointer bg-white border border-slate-200 rounded-xl p-3">
+                                <input type="checkbox" id="mgr-prod-askqty" class="w-4 h-4 accent-emerald-600 rounded">
+                                <span>ถามจำนวน/น้ำหนักทุกครั้งที่กด (เหมาะกับของชั่งน้ำหนัก)</span>
+                            </label>
+                        </div>
+
+                        <button type="button" id="mgr-prod-save-btn" onclick="EzPos.catalog.saveProductForm()"
+                            class="w-full btn-primary py-2.5 rounded-xl text-sm font-medium">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกสินค้า
+                        </button>
+                    </div>
+
+                    <div>
+                        <h4 class="text-sm font-semibold text-slate-700 mb-2">รายการสินค้าทั้งหมด</h4>
+                        <div id="mgr-products-list" class="space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- Categories Panel -->
+                <div id="mgr-panel-categories" class="space-y-5 hidden">
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h4 id="mgr-cat-form-title" class="text-sm font-semibold text-slate-700">เพิ่มหมวดหมู่ใหม่</h4>
+                            <button type="button" id="mgr-cat-cancel-btn" onclick="EzPos.catalog.resetCategoryForm()"
+                                class="hidden text-xs text-slate-500 hover:text-slate-700 underline">ยกเลิกแก้ไข</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อหมวดหมู่</label>
+                                <input type="text" id="mgr-cat-name" placeholder="เช่น เครื่องดื่ม, ของทานเล่น"
+                                    class="w-full bg-white border border-slate-300 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">ไอคอน (Emoji)</label>
+                                <input type="text" id="mgr-cat-icon" maxlength="4" value="📦"
+                                    class="w-full text-center bg-white border border-slate-300 rounded-xl py-2 px-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">สีป้ายหมวดหมู่</label>
+                                <select id="mgr-cat-color"
+                                    class="w-full bg-white border border-slate-300 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">แท็กหมายเหตุด่วนของหมวดหมู่นี้ (Quick Notes — คั่นด้วยลูกน้ำ ,)</label>
+                            <input type="text" id="mgr-cat-quicknotes" placeholder="เช่น ไม่หวาน, หวานน้อย, แยกน้ำแข็ง, ปั่น"
+                                class="w-full bg-white border border-slate-300 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <div class="flex items-end gap-3">
+                            <div class="w-28">
+                                <label class="block text-xs font-medium text-slate-600 mb-1">ลำดับแสดงผล</label>
+                                <input type="number" id="mgr-cat-sort" min="1" value="1"
+                                    class="w-full bg-white border border-slate-300 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <button type="button" id="mgr-cat-save-btn" onclick="EzPos.catalog.saveCategoryForm()"
+                                class="flex-1 btn-primary py-2.5 rounded-xl text-sm font-medium">
+                                <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกหมวดหมู่
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="text-sm font-semibold text-slate-700 mb-2">หมวดหมู่ทั้งหมด</h4>
+                        <div id="mgr-categories-list" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Settings Modal (3 Tabs: Store / PromptPay / Google Sheets & Code) -->
+    <div id="settingsModal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+        <div id="settingsModalContent"
+            class="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl transform scale-95 transition-transform duration-200">
+            <div class="flex justify-between items-center mb-4 shrink-0">
+                <h3 class="text-lg font-semibold text-slate-800">
+                    <i class="fa-solid fa-gear text-indigo-600 mr-2"></i>ตั้งค่าระบบ EZ-POS
+                </h3>
+                <button type="button" onclick="EzPos.settings.close()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-times text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex gap-2 mb-4 overflow-x-auto pb-1 shrink-0">
+                <button type="button" id="settings-tab-btn-store" onclick="EzPos.settings.switchTab('store')">
+                    <i class="fa-solid fa-store mr-1"></i> ร้านค้า &amp; ไอคอน
+                </button>
+                <button type="button" id="settings-tab-btn-promptpay" onclick="EzPos.settings.switchTab('promptpay')">
+                    <i class="fa-solid fa-qrcode mr-1"></i> PromptPay
+                </button>
+                <button type="button" id="settings-tab-btn-sheets" onclick="EzPos.settings.switchTab('sheets')">
+                    <i class="fa-brands fa-google-drive mr-1"></i> Google Sheets &amp; โค้ด
+                </button>
+            </div>
+
+            <div class="overflow-y-auto flex-grow pr-1">
+                <!-- Tab 1: Store & Icon -->
+                <div id="settings-panel-store" class="space-y-4">
+                    <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 flex items-center gap-3.5">
+                        <div id="setting-store-preview-icon"
+                            class="w-14 h-14 rounded-2xl bg-white border border-emerald-200 flex items-center justify-center shrink-0 shadow-sm"></div>
+                        <div class="min-w-0">
+                            <div class="text-[11px] text-emerald-700 font-medium">ตัวอย่างส่วนหัวร้านค้า</div>
+                            <div id="setting-store-preview-name" class="text-lg font-bold text-slate-800 truncate">EZ-POS</div>
+                            <div id="setting-store-preview-sub" class="text-xs text-slate-500 truncate">ระบบขายหน้าร้านอย่างง่าย</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อร้านค้า</label>
+                            <input type="text" id="setting-store-name" placeholder="เช่น ร้านกาแฟสุขใจ, สวนทุเรียนลุงมี"
+                                class="w-full border border-slate-300 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">คำอธิบายร้าน (Subtitle)</label>
+                            <input type="text" id="setting-store-subtitle" placeholder="เช่น เครื่องดื่มและเบเกอรี่"
+                                class="w-full border border-slate-300 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-2">รูปแบบไอคอนร้าน</label>
+                        <div class="flex gap-2 mb-3">
+                            <button type="button" id="icon-type-btn-emoji" onclick="EzPos.settings.selectIconType('emoji')">Emoji</button>
+                            <button type="button" id="icon-type-btn-fa" onclick="EzPos.settings.selectIconType('fa')">FontAwesome</button>
+                            <button type="button" id="icon-type-btn-image" onclick="EzPos.settings.selectIconType('image')">ลิงก์รูปภาพ (URL)</button>
+                        </div>
+
+                        <div id="icon-picker-emoji" class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                            <div id="setting-emoji-grid" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+
+                        <div id="icon-picker-fa" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3">
+                            <div id="setting-fa-grid" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+
+                        <div id="icon-picker-image" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3">
+                            <label class="block text-xs text-slate-600 mb-1">วางลิงก์รูปภาพโลโก้ร้าน (https://...)</label>
+                            <input type="url" id="setting-icon-image-url" oninput="EzPos.settings.onImageUrlInput(this.value)"
+                                placeholder="https://example.com/logo.png"
+                                class="w-full bg-white border border-slate-300 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-save-store-settings" onclick="EzPos.settings.saveStoreSettings()"
+                        class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors">
+                        <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกข้อมูลร้านค้า
+                    </button>
+                </div>
+
+                <!-- Tab 2: PromptPay -->
+                <div id="settings-panel-promptpay" class="hidden space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-2">ประเภทหมายเลข PromptPay</label>
+                        <div class="flex gap-2">
+                            <button type="button" id="settings-btn-phone" onclick="EzPos.settings.selectIdType('phone')"
+                                class="flex-1 py-2.5 rounded-xl border-2 text-sm font-medium flex items-center justify-center gap-2 transition-all">
+                                <i class="fa-solid fa-phone"></i> เบอร์โทรศัพท์
+                            </button>
+                            <button type="button" id="settings-btn-citizen" onclick="EzPos.settings.selectIdType('citizen')"
+                                class="flex-1 py-2.5 rounded-xl border-2 text-sm font-medium flex items-center justify-center gap-2 transition-all">
+                                <i class="fa-solid fa-id-card"></i> เลขบัตร ปชช.
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label id="settings-id-label" class="block text-xs font-medium text-slate-600 mb-1">เบอร์โทรศัพท์</label>
+                        <input type="text" id="settings-id-input" maxlength="13" inputmode="numeric" placeholder="เช่น 0812345678"
+                            class="w-full border border-slate-300 rounded-xl py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 tracking-widest text-lg text-center font-mono">
+                        <p id="settings-id-hint" class="text-xs text-slate-400 mt-1 text-center">กรอกเบอร์ 10 หลัก (ขึ้นต้นด้วย 0)</p>
+                    </div>
+
+                    <div id="settings-preview" class="hidden bg-indigo-50 border border-indigo-100 rounded-xl p-3 text-center">
+                        <p class="text-xs text-slate-500 mb-1">ตัวอย่าง QR Code PromptPay</p>
+                        <div id="settings-qr-preview" class="flex justify-center my-2"></div>
+                        <p id="settings-preview-label" class="text-xs text-indigo-700 font-medium"></p>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button type="button" onclick="EzPos.settings.clearPromptPaySettings()"
+                            class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-500 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 transition-all">
+                            <i class="fa-solid fa-trash mr-1"></i> ล้างค่า
+                        </button>
+                        <button type="button" id="btn-save-promptpay" onclick="EzPos.settings.savePromptPaySettings()"
+                            class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-all">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึก PromptPay
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Google Sheets & Apps Script Code -->
+                <div id="settings-panel-sheets" class="hidden space-y-4">
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                        <label class="block text-xs font-semibold text-slate-700">Google Apps Script Web App URL</label>
+                        <input type="url" id="setting-script-url"
+                            placeholder="https://script.google.com/macros/s/.../exec"
+                            class="w-full bg-white border border-slate-300 rounded-xl py-2 px-3 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="btn-test-sheet-conn" onclick="EzPos.settings.testConnection()"
+                                class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:border-indigo-400 text-slate-700 text-xs font-medium transition-colors">
+                                <i class="fa-solid fa-plug-circle-check mr-1 text-indigo-600"></i> ทดสอบการเชื่อมต่อ
+                            </button>
+                            <button type="button" id="btn-init-sheets" onclick="EzPos.settings.initSheets()"
+                                class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium transition-colors">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> สร้าง Sheet อัตโนมัติ
+                            </button>
+                            <button type="button" id="btn-save-script-url" onclick="EzPos.settings.saveScriptUrlAndConnect()"
+                                class="flex-1 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition-colors">
+                                <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึก URL และเชื่อมต่อ
+                            </button>
+                            <button type="button" onclick="EzPos.settings.disconnectScriptUrl()"
+                                class="px-3 py-2 rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium transition-colors"
+                                title="กลับไปใช้งาน Demo Mode">
+                                ตัดการเชื่อมต่อ
+                            </button>
+                        </div>
+
+                        <div id="sheets-status-box" class="hidden pt-2 border-t border-slate-200"></div>
+                    </div>
+
+                    <!-- Setup Guide + Copyable Code -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-semibold text-slate-800">โค้ด Google Apps Script (Code.gs)</h4>
+                                <p class="text-[11px] text-slate-500">คัดลอกโค้ดด้านล่างไปวางใน Google Sheet ของคุณ (ไฟล์เดียวจบ)</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="EzPos.settings.copyAppsScriptCode()"
+                                    class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-colors">
+                                    <i class="fa-regular fa-copy mr-1"></i> คัดลอกโค้ด
+                                </button>
+                                <button type="button" onclick="EzPos.settings.downloadAppsScriptCode()"
+                                    class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-medium transition-colors">
+                                    <i class="fa-solid fa-download mr-1"></i> ดาวน์โหลด Code.gs
+                                </button>
+                            </div>
+                        </div>
+
+                        <ol class="text-xs text-slate-600 space-y-1 list-decimal list-inside bg-white border border-slate-200 rounded-xl p-3">
+                            <li>สร้าง Google Sheet ใหม่ แล้วเปิดเมนู <strong>ส่วนขยาย (Extensions) &gt; Apps Script</strong></li>
+                            <li>ลบโค้ดเดิมทั้งหมด แล้ววางโค้ดที่คัดลอกลงไป จากนั้นกด <strong>บันทึก (Save)</strong></li>
+                            <li>กด <strong>Deploy &gt; New deployment &gt; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>)</li>
+                            <li>นำ Web App URL ที่ได้มาวางในช่องด้านบน แล้วกด <strong>สร้าง Sheet อัตโนมัติ</strong> และ <strong>บันทึก URL</strong></li>
+                        </ol>
+
+                        <pre id="appsscript-code-preview" class="code-viewer"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts (Dependency Order) -->
+    <script src="js/config.js"></script>
+    <script src="js/appsscript-template.js"></script>
+    <script src="js/promptpay.js"></script>
+    <script src="js/store-ui.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/catalog.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/orders.js"></script>
+    <script src="js/settings.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
