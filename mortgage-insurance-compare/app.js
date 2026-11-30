@@ -330,7 +330,7 @@
               <strong class="num text-yellow-300 underline decoration-yellow-300/60 underline-offset-4">${fmtMoney(savings)} บาท</strong>
               ${
                 balDiff > 100
-                  ? ` และหนี้คงเหลือ${labels.end}น้อยกว่า <strong class="num text-teal-200">${fmtMoney(balDiff)} บาท</strong>`
+                  ? ` และหนี้คงเหลือ${labels.end} น้อยกว่า <strong class="num text-teal-200">${fmtMoney(balDiff)} บาท</strong>`
                   : ''
               }
             </p>
@@ -378,7 +378,7 @@
           : 'bg-slate-100 text-slate-600 border-slate-200';
 
         return `
-          <div class="scenario-card print-card bg-white rounded-3xl p-5 border-[1.5px] ${cardBorder} flex flex-col gap-3.5 transition-all" data-idx="${idx}">
+          <div class="scenario-card print-card bg-slate-50/40 rounded-2xl p-4 sm:p-5 border-[1.5px] ${cardBorder} flex flex-col gap-3.5 transition-all" data-idx="${idx}">
             <!-- Top Row -->
             <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <span class="card-badge inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${badgeClass}">
