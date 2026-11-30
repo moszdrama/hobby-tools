@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เปรียบเทียบสินเชื่อบ้าน &amp; ประกันคุ้มครองวงเงินกู้</title>
+  <!-- Google Fonts: Google Sans & Prompt (consistent with hobby-tools) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Google Sans', 'Prompt', -apple-system, Roboto, sans-serif;
+    }
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-shadow-sm {
+      box-shadow: 0 1px 3px 0 rgba(60, 64, 67, 0.12), 0 1px 2px 0 rgba(60, 64, 67, 0.22);
+    }
+    .material-shadow-md {
+      box-shadow: 0 4px 10px -2px rgba(60, 64, 67, 0.12), 0 2px 4px -1px rgba(60, 64, 67, 0.18);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Toast transition */
+    #toast {
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    /* Print styling */
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      header,
+      .no-print,
+      .card-actions,
+      #addScenarioBtn,
+      #toast,
+      footer {
+        display: none !important;
+      }
+      main {
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F8FAFD] text-[#1E293B] antialiased">
+
+  <!-- Sticky Top Navbar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80 material-shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <a
+          href="../index.html"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors text-xs sm:text-sm font-medium shrink-0"
+          title="กลับหน้าแดชบอร์ด"
+        >
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span class="hidden md:inline">แดชบอร์ด</span>
+        </a>
+        <span class="text-slate-200 hidden md:inline">/</span>
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#1A73E8] to-[#0D9488] flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-lg font-bold text-[#1A73E8] tracking-tight flex items-center gap-2 flex-wrap">
+            <span class="truncate">เปรียบเทียบสินเชื่อบ้าน &amp; ประกันคุ้มครองวงเงิน</span>
+            <span class="text-[11px] px-2 py-0.5 font-medium rounded-full bg-teal-50 text-teal-700 border border-teal-200/70 hidden lg:inline-block shrink-0">
+              MRTA &amp; Mortgage
+            </span>
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block truncate">
+            คำนวณค่างวด ดอกเบี้ยสะสม ต้นทุนสุทธิ และยอดหนี้คงเหลือ เพื่อตัดสินใจว่าทำประกันแล้วคุ้มหรือไม่
+          </p>
+        </div>
+      </div>
+
+      <!-- Toolbar Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button
+          type="button"
+          id="resetPresetBtn"
+          title="โหลดค่าเริ่มต้นจากใบเสนอราคาธนาคารกรุงไทย"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all material-shadow-sm active:scale-95"
+        >
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-[#1A73E8]"></i>
+          <span class="hidden sm:inline">เคสกรุงไทย (2.89M)</span>
+          <span class="sm:hidden">เคส 2.89M</span>
+        </button>
+        <button
+          type="button"
+          id="clearAllBtn"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all material-shadow-sm active:scale-95"
+          title="ล้างค่าตัวเลือก"
+        >
+          <i data-lucide="eraser" class="w-3.5 h-3.5 text-slate-500"></i>
+          <span class="hidden md:inline">ล้างค่า</span>
+        </button>
+        <button
+          type="button"
+          id="shareBtn"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#1A73E8] text-white border border-[#1A73E8] hover:bg-blue-700 transition-all shadow-sm active:scale-95"
+          title="คัดลอกลิงก์แชร์ผล"
+        >
+          <i data-lucide="link" class="w-3.5 h-3.5"></i>
+          <span>แชร์ลิงก์</span>
+        </button>
+        <button
+          type="button"
+          id="printBtn"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all material-shadow-sm active:scale-95"
+          title="พิมพ์หรือบันทึกเป็น PDF"
+        >
+          <i data-lucide="printer" class="w-3.5 h-3.5 text-teal-600"></i>
+          <span class="hidden sm:inline">พิมพ์ / PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Global Settings Card -->
+    <section
+      aria-label="ข้อมูลสินเชื่อหลัก"
+      class="print-card bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 material-shadow-sm"
+    >
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#1A73E8] flex items-center justify-center font-bold text-sm">
+            1
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-800 text-base">ข้อมูลสินเชื่อหลักและช่วงเวลาเปรียบเทียบ</h2>
+            <p class="text-xs text-slate-500">กำหนดวงเงินกู้ ระยะเวลากู้ และมุมมองเปรียบเทียบความคุ้มค่า</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+        <!-- House Loan -->
+        <div class="lg:col-span-3 space-y-1.5">
+          <label for="houseLoan" class="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="home" class="w-3.5 h-3.5 text-[#1A73E8]"></i>
+            วงเงินกู้ค่าบ้าน
+          </label>
+          <div class="relative rounded-2xl border border-slate-200 focus-within:border-[#1A73E8] focus-within:ring-2 focus-within:ring-blue-100 transition-all bg-slate-50/50">
+            <input
+              type="number"
+              id="houseLoan"
+              min="0"
+              step="10000"
+              class="num w-full px-3.5 py-2.5 pr-12 bg-transparent text-slate-800 font-semibold text-sm sm:text-base focus:outline-none rounded-2xl"
+            />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium pointer-events-none">บาท</span>
+          </div>
+        </div>
+
+        <!-- House Years -->
+        <div class="lg:col-span-2 space-y-1.5">
+          <label for="houseYears" class="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#1A73E8]"></i>
+            ระยะเวลากู้ค่าบ้าน
+          </label>
+          <div class="relative rounded-2xl border border-slate-200 focus-within:border-[#1A73E8] focus-within:ring-2 focus-within:ring-blue-100 transition-all bg-slate-50/50">
+            <input
+              type="number"
+              id="houseYears"
+              min="1"
+              max="50"
+              step="1"
+              class="num w-full px-3.5 py-2.5 pr-10 bg-transparent text-slate-800 font-semibold text-sm sm:text-base focus:outline-none rounded-2xl"
+            />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium pointer-events-none">ปี</span>
+          </div>
+        </div>
+
+        <!-- Horizon Pills -->
+        <div class="sm:col-span-2 lg:col-span-5 space-y-1.5">
+          <label class="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-[#0D9488]"></i>
+            ช่วงเวลาที่ใช้เปรียบเทียบความคุ้มค่า
+          </label>
+          <div id="horizonPills" class="flex flex-wrap gap-1.5 p-1 bg-slate-100 rounded-2xl">
+            <button type="button" class="pill flex-1 min-w-[140px] px-3 py-2 rounded-xl text-xs font-semibold transition-all" data-mode="3y">
+              3 ปีแรก (ก่อน Refinance)
+            </button>
+            <button type="button" class="pill flex-1 min-w-[110px] px-3 py-2 rounded-xl text-xs font-semibold transition-all" data-mode="full">
+              ตลอดอายุสัญญา
+            </button>
+            <button type="button" class="pill px-3.5 py-2 rounded-xl text-xs font-semibold transition-all" data-mode="custom">
+              กำหนดเอง
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Years -->
+        <div id="customYearsWrap" class="hidden lg:col-span-2 space-y-1.5">
+          <label for="customYears" class="text-xs font-semibold text-slate-600">จำนวนปีที่ต้องการเทียบ</label>
+          <div class="relative rounded-2xl border border-teal-200 focus-within:border-[#0D9488] focus-within:ring-2 focus-within:ring-teal-100 transition-all bg-teal-50/30">
+            <input
+              type="number"
+              id="customYears"
+              min="1"
+              max="50"
+              step="1"
+              class="num w-full px-3.5 py-2.5 pr-10 bg-transparent text-slate-800 font-semibold text-sm sm:text-base focus:outline-none rounded-2xl"
+            />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-teal-600 font-medium pointer-events-none">ปี</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Winner Banner -->
+    <section
+      id="winnerBanner"
+      aria-live="polite"
+      class="print-card relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#1A73E8] via-[#1D82D8] to-[#0D9488] p-5 sm:p-6 text-white shadow-lg shadow-blue-600/15"
+    ></section>
+
+    <!-- Scenario Cards Section -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-teal-50 text-[#0D9488] flex items-center justify-center font-bold text-sm">
+            2
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-800 text-base sm:text-lg">
+              ตัวเลือกที่นำมาเปรียบเทียบ (<span id="scenarioCount">2</span>/4)
+            </h2>
+            <p class="text-xs text-slate-500">ปรับดอกเบี้ย ค่าเบี้ยประกัน และวิธีจ่ายได้ทันที ระบบคำนวณผลแบบ Real-time</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="addScenarioBtn"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#0D9488] text-white hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm active:scale-95"
+        >
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>เพิ่มตัวเลือก</span>
+        </button>
+      </div>
+
+      <div id="scenariosGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- Comparison Table -->
+    <section class="print-card bg-white rounded-3xl border border-slate-200/80 material-shadow-sm overflow-hidden">
+      <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#1A73E8] flex items-center justify-center font-bold text-sm shrink-0">
+          3
+        </div>
+        <div>
+          <h2 class="font-bold text-slate-800 text-base sm:text-lg">
+            ตารางเปรียบเทียบตัวเลข (<span id="horizonLabelTable">3 ปีแรก</span>)
+          </h2>
+          <p class="text-xs text-slate-500">เปรียบเทียบค่างวด ดอกเบี้ยสะสม ต้นทุนสุทธิ ยอดหนี้คงเหลือ และจุดคุ้มทุนเบี้ยประกัน</p>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table id="compareTable" class="w-full text-left border-collapse min-w-[640px]"></table>
+      </div>
+    </section>
+
+    <!-- Charts Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Chart 1: Net Cost Breakdown -->
+      <div class="print-card bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 material-shadow-sm space-y-4">
+        <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+          <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-800 text-base">
+              กราฟต้นทุนสุทธิรวม (<span id="horizonLabelChart1">3 ปีแรก</span>)
+            </h2>
+            <p class="text-xs text-slate-500">แสดงสัดส่วนดอกเบี้ยสะสม ค่าเบี้ยประกัน และค่าใช้จ่ายอื่นๆ</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 text-xs text-slate-600 font-medium">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded bg-[#1A73E8] inline-block"></span>ดอกเบี้ยสะสม
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded bg-amber-500 inline-block"></span>ค่าเบี้ยประกัน
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded bg-violet-500 inline-block"></span>ค่าใช้จ่ายอื่นๆ
+          </span>
+        </div>
+
+        <div id="costChart" class="space-y-4"></div>
+      </div>
+
+      <!-- Chart 2: Ending Balance -->
+      <div class="print-card bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 material-shadow-sm space-y-4">
+        <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+          <div class="w-8 h-8 rounded-xl bg-teal-50 text-[#0D9488] flex items-center justify-center shrink-0">
+            <i data-lucide="trending-down" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-800 text-base">
+              กราฟยอดหนี้คงเหลือปลายงวด (<span id="horizonLabelChart2">สิ้นปีที่ 3</span>)
+            </h2>
+            <p class="text-xs text-slate-500">ยอดเงินต้นรวมที่เหลือเมื่อถึงเวลา Refinance หรือปิดบัญชี</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 text-xs text-slate-600 font-medium">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded bg-[#0D9488] inline-block"></span>ตัวเลือกที่คุ้มที่สุด
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded bg-slate-400 inline-block"></span>ตัวเลือกอื่น
+          </span>
+        </div>
+
+        <div id="balanceChart" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- Calculation Note Box -->
+    <div class="rounded-3xl bg-blue-50/80 border border-blue-100 p-4 sm:p-5 flex items-start gap-3.5">
+      <div class="w-8 h-8 rounded-xl bg-blue-100 text-[#1A73E8] flex items-center justify-center shrink-0">
+        <i data-lucide="info" class="w-4 h-4"></i>
+      </div>
+      <div class="text-xs text-slate-600 leading-relaxed">
+        <p class="font-semibold text-[#1A73E8] mb-0.5">หมายเหตุการคำนวณ</p>
+        <p>
+          ระบบคำนวณค่างวดแบบลดต้นลดดอก (Annuity) แยก 2 ช่วง (ปีที่ 1–3 และปรับยอดผ่อนใหม่ในปีที่ 4+ ตามเงินต้นคงเหลือและระยะเวลาที่เหลือ) กรณีกู้ค่าเบี้ยประกันเพิ่ม จะแยกคำนวณตามวงเงินและระยะเวลาผ่อนของก้อนประกันแล้วนำมารวมกับก้อนบ้าน ส่วน <strong>ต้นทุนสุทธิ</strong> คิดจาก <em>ดอกเบี้ยสะสมในช่วงเวลาที่เลือก + ค่าเบี้ยประกันทั้งหมด + ค่าใช้จ่ายอื่นๆ</em>
+        </p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-10 py-6 border-t border-slate-200 bg-white text-center text-xs text-slate-400">
+    <p>© 2026 Mortgage &amp; Credit Insurance Comparator • ออกแบบให้สอดคล้องกับชุดเครื่องมือ Hobby Tools</p>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium shadow-lg"
+  >
+    คัดลอกลิงก์เรียบร้อยแล้ว
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
