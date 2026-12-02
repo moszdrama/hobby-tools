@@ -7,13 +7,25 @@ const infoBox = document.getElementById('info-box');
 const settingsHeader = document.getElementById('settings-header');
 const settingsBody = document.getElementById('settings-body');
 const settingsArrow = document.getElementById('settings-arrow');
+const settingsSummaryPill = document.getElementById('settings-summary-pill');
+
+const presetBtns = document.querySelectorAll('.preset-btn');
+const presetBadge = document.getElementById('preset-badge');
+const methodSelect = document.getElementById('method-select');
+const methodHint = document.getElementById('method-hint');
 
 const windowSlider = document.getElementById('window-slider');
 const windowVal = document.getElementById('window-val');
+const passesSlider = document.getElementById('passes-slider');
+const passesVal = document.getElementById('passes-val');
+const maxSpeedSlider = document.getElementById('maxspeed-slider');
+const maxSpeedVal = document.getElementById('maxspeed-val');
 const stopSlider = document.getElementById('stop-slider');
 const stopVal = document.getElementById('stop-val');
 const threshSlider = document.getElementById('thresh-slider');
 const threshVal = document.getElementById('thresh-val');
+
+const toggleOrigTrack = document.getElementById('toggle-orig-track');
 
 const batchSection = document.getElementById('batch-section');
 const batchCountBadge = document.getElementById('batch-count-badge');
@@ -24,11 +36,27 @@ const clearAllBtn = document.getElementById('clear-all-btn');
 const resultView = document.getElementById('result-view');
 const downloadCurrentBtn = document.getElementById('download-current-btn');
 
+const METHOD_HINTS = {
+    gaussian: 'Gaussian เหมาะกับการวิ่งทั่วไป ลดความแกว่งซิกแซกบนแผนที่ Strava ได้มากที่สุด',
+    sg: 'Savitzky-Golay (SG) ฟิตเส้นโค้งพหุนาม เหมาะกับทางเลี้ยวหักศอกหรือวิ่งวนลู่ รักษามุมโค้งและระยะทาง GPS แม่นยำไม่ตัดโค้ง',
+    boxcar: 'Boxcar ใช้ค่าเฉลี่ยเคลื่อนที่แบบถ่วงน้ำหนักเท่ากันทุกจุดในหน้าต่าง',
+    none: 'ปิดการเกลี่ยพิกัด GPS — ทำเฉพาะการลบจุดกระโดดและ Resample เป็น 1 วินาทีสม่ำเสมอ'
+};
+
+const METHOD_LABELS = {
+    gaussian: 'Gaussian',
+    sg: 'Savitzky-Golay',
+    boxcar: 'Boxcar',
+    none: 'None'
+};
+
 // State
-let processedFiles = []; // array of { file, name, rawXml, result }
+let processedFiles = []; // array of { name, rawXml, result }
 let activeFileIndex = 0;
+let activePreset = 'medium'; // 'light' | 'medium' | 'strong' | 'custom'
 let leafletMap = null;
 let mapPolyline = null;
+let origPolyline = null;
 let mapMarkers = [];
 let profileChartInstance = null;
 let currentChartTab = 'speed'; // 'speed' | 'hr' | 'alt'
@@ -43,8 +71,95 @@ settingsHeader.addEventListener('click', () => {
     settingsArrow.style.transform = settingsBody.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
 });
 
+function updatePresetUI(presetName) {
+    activePreset = presetName;
+    const labels = {
+        light: 'Light',
+        medium: 'Medium (แนะนำ)',
+        strong: 'Strong',
+        custom: 'Custom (ปรับเอง)'
+    };
+    presetBadge.textContent = labels[presetName] || 'Custom';
+
+    presetBtns.forEach(btn => {
+        const isMatch = btn.dataset.preset === presetName;
+        if (isMatch) {
+            btn.className = 'preset-btn px-3 py-2 rounded-xl text-xs font-medium border border-orange-500 bg-orange-50 text-orange-700 transition text-center shadow-xs';
+        } else {
+            btn.className = 'preset-btn px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition text-center';
+        }
+    });
+
+    updateSummaryPill();
+}
+
+function updateSummaryPill() {
+    const method = methodSelect.value;
+    const win = windowSlider.value;
+    const passes = passesSlider.value;
+    const presetLabel = activePreset.charAt(0).toUpperCase() + activePreset.slice(1);
+
+    if (method === 'none') {
+        settingsSummaryPill.textContent = `${presetLabel} • No GPS Smooth (1s Resample)`;
+    } else {
+        settingsSummaryPill.textContent = `${presetLabel} • ${METHOD_LABELS[method]} ${win}s ×${passes}`;
+    }
+}
+
+function syncMethodControlStates() {
+    const method = methodSelect.value;
+    const isNone = method === 'none';
+    windowSlider.disabled = isNone;
+    passesSlider.disabled = isNone;
+    windowSlider.classList.toggle('opacity-40', isNone);
+    passesSlider.classList.toggle('opacity-40', isNone);
+    methodHint.textContent = METHOD_HINTS[method] || '';
+}
+
+presetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const presetKey = btn.dataset.preset;
+        const preset = TcxEngine.SMOOTH_PRESETS[presetKey];
+        if (!preset) return;
+
+        methodSelect.value = preset.method;
+        windowSlider.value = preset.window;
+        windowVal.textContent = `${preset.window} วิ`;
+        passesSlider.value = preset.passes;
+        passesVal.textContent = `${preset.passes} รอบ`;
+
+        syncMethodControlStates();
+        updatePresetUI(presetKey);
+        reprocessCurrentFiles();
+    });
+});
+
+methodSelect.addEventListener('change', (e) => {
+    const method = e.target.value;
+    if (method === 'sg' && parseInt(windowSlider.value, 10) < 11) {
+        windowSlider.value = 11;
+        windowVal.textContent = '11 วิ';
+    }
+    syncMethodControlStates();
+    updatePresetUI('custom');
+    reprocessCurrentFiles();
+});
+
 windowSlider.addEventListener('input', (e) => {
     windowVal.textContent = `${e.target.value} วิ`;
+    updatePresetUI('custom');
+    reprocessCurrentFiles();
+});
+
+passesSlider.addEventListener('input', (e) => {
+    passesVal.textContent = `${e.target.value} รอบ`;
+    updatePresetUI('custom');
+    reprocessCurrentFiles();
+});
+
+maxSpeedSlider.addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value);
+    maxSpeedVal.textContent = v === 0 ? 'ปิด (0 m/s)' : `${v} m/s (${(v * 3.6).toFixed(0)} km/h)`;
     reprocessCurrentFiles();
 });
 
@@ -57,6 +172,12 @@ threshSlider.addEventListener('input', (e) => {
     const v = parseFloat(e.target.value);
     threshVal.textContent = `${v.toFixed(1)} m/s (${(v * 3.6).toFixed(2)} km/h)`;
     reprocessCurrentFiles();
+});
+
+toggleOrigTrack.addEventListener('change', () => {
+    if (processedFiles[activeFileIndex]) {
+        renderLeafletMap(processedFiles[activeFileIndex].result);
+    }
 });
 
 // Drag & Drop Handlers
@@ -100,7 +221,7 @@ clearAllBtn.addEventListener('click', () => {
     resultView.classList.add('hidden');
 });
 
-// Reprocess when sliders change
+// Reprocess when settings change
 function reprocessCurrentFiles() {
     if (processedFiles.length === 0) return;
     const currentOptions = getOptions();
@@ -111,12 +232,17 @@ function reprocessCurrentFiles() {
             console.error(err);
         }
     }
+    updateBatchUI();
     renderActiveFile();
 }
 
 function getOptions() {
     return {
+        smoothLevel: activePreset !== 'custom' ? activePreset : 'medium',
+        gpsSmooth: methodSelect.value,
         window: parseInt(windowSlider.value, 10),
+        passes: parseInt(passesSlider.value, 10),
+        maxSpeed: parseFloat(maxSpeedSlider.value),
         minStopDuration: parseInt(stopSlider.value, 10),
         movingThreshold: parseFloat(threshSlider.value)
     };
@@ -206,10 +332,16 @@ function renderActiveFile() {
     if (!item) return;
 
     const res = item.result;
+    const opts = res.options;
+    const totalPausedSecs = Math.round(res.genuineStops.reduce((a, b) => a + b.duration, 0));
 
     // Highlight bar
     document.getElementById('res-badge-filename').textContent = item.name;
+    document.getElementById('res-badge-smoothness').textContent = opts.gpsSmooth === 'none'
+        ? 'No GPS Smooth'
+        : `${METHOD_LABELS[opts.gpsSmooth]} • เนียนขึ้น ${res.jitterReduction}%`;
     document.getElementById('res-regained-time').textContent = `+${res.regainedFormatted}`;
+    document.getElementById('res-jitter-reduction').textContent = `${res.jitterReduction}%`;
 
     // Stats
     document.getElementById('stat-moving-new').textContent = res.newStats.movingTimeFormatted;
@@ -220,15 +352,36 @@ function renderActiveFile() {
     document.getElementById('stat-pace-orig').textContent = res.origStats.paceFormatted;
 
     document.getElementById('stat-dist').textContent = res.newStats.recordedDistKm;
+    document.getElementById('stat-gps-dist').textContent = `GPS: ${res.newStats.gpsDistKm} กม. (คงระยะ TCX 100%)`;
+
     document.getElementById('stat-elapsed').textContent = res.newStats.totalTimeFormatted;
-    document.getElementById('stat-stops-info').textContent = `${res.genuineStops.length} จุดหยุดพักจริง (${res.genuineStops.reduce((a,b)=>a+b.duration,0)} วิ)`;
+    document.getElementById('stat-stops-info').textContent = `${res.genuineStops.length} จุดหยุดพักจริง (${totalPausedSecs} วิ)`;
 
     // Diagnostics Table
+    document.getElementById('diag-method-info').textContent = opts.gpsSmooth === 'none'
+        ? `Method: none (1s Resample only) • Max Spike: ${opts.maxSpeed} m/s`
+        : `Method: ${opts.gpsSmooth} • Window: ${opts.window}s • Passes: ${opts.passes} • Max Spike: ${opts.maxSpeed} m/s`;
+
     document.getElementById('diag-pts-orig').textContent = res.origStats.pointCount.toLocaleString();
     document.getElementById('diag-pts-new').textContent = res.newStats.pointCount.toLocaleString();
     document.getElementById('diag-gaps').textContent = `${res.gapCount} จุด (${Math.round(res.totalGapSecs)} วินาที)`;
+
+    document.getElementById('diag-spikes-orig').textContent = `${res.spikesRemoved} จุด`;
+    document.getElementById('diag-spikes-new').textContent = opts.maxSpeed === 0
+        ? 'ปิดใช้งาน'
+        : (res.spikesRemoved > 0 ? `ลบออก ${res.spikesRemoved} จุดแล้ว` : 'ไม่พบจุดกระโดด');
+
+    document.getElementById('diag-maxspd-orig').textContent = `${res.origStats.maxSpeedKmh} km/h`;
+    document.getElementById('diag-maxspd-new').textContent = `${res.newStats.maxSpeedKmh} km/h`;
+
+    document.getElementById('diag-jitter-orig').textContent = `${res.origStats.avgHeadingJitter.toFixed(2)}° / step`;
+    document.getElementById('diag-jitter-new').textContent = `${res.newStats.avgHeadingJitter.toFixed(2)}° / step (${res.jitterReduction}% smoother)`;
+
+    document.getElementById('diag-gpsdist-orig').textContent = `${res.origStats.gpsDistKm} กม.`;
+    document.getElementById('diag-gpsdist-new').textContent = `${res.newStats.gpsDistKm} กม. (TCX: ${res.newStats.recordedDistKm} กม.)`;
+
     document.getElementById('diag-stops-count').textContent = `${res.genuineStops.length} จุด`;
-    document.getElementById('diag-stops-preserved').textContent = `${res.genuineStops.length} จุด (${res.genuineStops.reduce((a,b)=>a+b.duration,0)} วินาที)`;
+    document.getElementById('diag-stops-preserved').textContent = `${res.genuineStops.length} จุด (${totalPausedSecs} วินาที)`;
     document.getElementById('diag-tz').textContent = `Offset: ${res.timeOffset}`;
 
     // Render Map
@@ -253,18 +406,34 @@ function renderLeafletMap(res) {
         }).addTo(leafletMap);
     }
 
-    // Clear previous layer
+    // Clear previous layers
+    if (origPolyline) {
+        leafletMap.removeLayer(origPolyline);
+        origPolyline = null;
+    }
     if (mapPolyline) {
         leafletMap.removeLayer(mapPolyline);
+        mapPolyline = null;
     }
     mapMarkers.forEach(m => leafletMap.removeLayer(m));
     mapMarkers = [];
+
+    // Optional Original Track Overlay (drawn underneath smoothed track)
+    if (toggleOrigTrack.checked && res.origPoints && res.origPoints.length > 1) {
+        const origLatLngs = res.origPoints.map(p => [p.lat, p.lon]);
+        origPolyline = L.polyline(origLatLngs, {
+            color: '#475569',
+            weight: 3,
+            opacity: 0.65,
+            dashArray: '6, 6'
+        }).addTo(leafletMap);
+    }
 
     const latlngs = points.map(p => [p.lat, p.lon]);
     mapPolyline = L.polyline(latlngs, {
         color: '#f97316',
         weight: 4,
-        opacity: 0.85,
+        opacity: 0.9,
         smoothFactor: 1
     }).addTo(leafletMap);
 
@@ -303,7 +472,7 @@ function renderLeafletMap(res) {
             weight: 2,
             opacity: 1,
             fillOpacity: 0.9
-        }).addTo(leafletMap).bindPopup(`<strong>จุดหยุดพักจริง #${i+1}</strong><br>หยุดพัก: ${Math.round(stop.duration)} วินาที`);
+        }).addTo(leafletMap).bindPopup(`<strong>จุดหยุดพักจริง #${i + 1}</strong><br>หยุดพัก: ${Math.round(stop.duration)} วินาที`);
         mapMarkers.push(stopMarker);
     });
 
@@ -344,7 +513,7 @@ function renderProfileChart(res) {
         for (let i = 0; i < smoothed.length; i += step) {
             const totalSecs = (smoothed[i].time - smoothed[0].time) / 1000;
             labels.push(`${Math.floor(totalSecs / 60)}:${Math.floor(totalSecs % 60).toString().padStart(2, '0')}`);
-            dataFixed.push(smoothed[i].alt ? smoothed[i].alt.toFixed(1) : null);
+            dataFixed.push(smoothed[i].alt !== null ? smoothed[i].alt.toFixed(1) : null);
         }
     }
 
@@ -354,6 +523,7 @@ function renderProfileChart(res) {
 
     let datasets = [];
     if (currentChartTab === 'speed') {
+        const threshKmh = (res.options.movingThreshold * 3.6).toFixed(2);
         datasets = [
             {
                 label: 'ความเร็วหลังซ่อม (km/h)',
@@ -365,7 +535,7 @@ function renderProfileChart(res) {
                 pointRadius: 0
             },
             {
-                label: 'เกณฑ์ Strava Moving (2.88 km/h)',
+                label: `เกณฑ์ Strava Moving (${threshKmh} km/h)`,
                 data: dataThreshold,
                 borderColor: '#ef4444',
                 borderDash: [5, 5],
@@ -484,8 +654,12 @@ downloadAllBtn.addEventListener('click', async () => {
     const content = await zip.generateAsync({ type: 'blob' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(content);
-    link.download = `tcx_strava_fixed_batch_${new Date().toISOString().slice(0,10)}.zip`;
+    link.download = `tcx_strava_fixed_batch_${new Date().toISOString().slice(0, 10)}.zip`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 });
+
+// Initialize summary pill and method states
+syncMethodControlStates();
+updateSummaryPill();

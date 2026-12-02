@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TCX Strava Fixer - ซ่อมไฟล์ TCX กู้คืนเวลาและ Pace</title>
+    <title>TCX Strava Fixer - ซ่อมไฟล์ TCX กู้คืนเวลาและเกลี่ยเส้นทาง GPS</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome -->
@@ -93,13 +93,13 @@
             <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div class="max-w-3xl space-y-3">
                     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-semibold uppercase tracking-wider bg-orange-100/80 text-orange-700 border border-orange-200">
-                        <i class="fa-solid fa-bolt"></i> Smartwatch TCX Sync Repair
+                        <i class="fa-solid fa-bolt"></i> Smartwatch TCX Sync Repair & GPS Route Smoother
                     </div>
                     <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 leading-tight">
-                        ซ่อมแซมไฟล์ TCX กู้คืนเวลา <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-500">Moving Time</span> และ Pace จริงบน Strava
+                        ซ่อมแซมไฟล์ TCX กู้คืน <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-500">Moving Time</span> และเกลี่ยเส้นทาง GPS ให้เนียน
                     </h1>
                     <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
-                        แก้ปัญหาบั๊กนาฬิกา Smartwatch (Wear OS, Google Pixel Watch, Galaxy Watch) ที่บันทึก GPS แบบสะดุดหยุดนิ่ง 4–5 วินาที ทำให้ Strava ตัดเวลาวิ่งหายไป 15–20 นาทีและ Pace เพี้ยนเร็วเกินจริง
+                        แก้ปัญหาบั๊กนาฬิกา Smartwatch (Wear OS, Google Pixel Watch, Galaxy Watch) ที่บันทึก GPS กระตุกจน Strava ตัดเวลาวิ่งหายและเส้นทางแกว่งซิกแซก พร้อมลบจุด GPS กระโดดและเกลี่ยเส้นทางแบบ Gaussian / Savitzky-Golay
                     </p>
                 </div>
 
@@ -110,12 +110,12 @@
             </div>
 
             <!-- Detailed Info Box (Collapsible) -->
-            <div id="info-box" class="hidden mt-6 pt-6 border-t border-orange-200/60 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-600">
+            <div id="info-box" class="hidden mt-6 pt-6 border-t border-orange-200/60 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-sm text-slate-600">
                 <div class="p-4 rounded-2xl bg-white/90 border border-slate-200 shadow-xs space-y-2">
                     <div class="font-bold text-amber-700 flex items-center gap-2">
                         <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> 1. Smartwatch GPS Lag
                     </div>
-                    <p>นาฬิกาบันทึก GPS แบบสะสมบัฟเฟอร์: บันทึกปกติ 4–5 วินาที แล้วสะดุดนิ่ง 4–5 วินาที (ขยับ < 2 เมตร, สปีดตก < 0.6 m/s) ก่อนจะสปีดกระโดดตาม</p>
+                    <p>นาฬิกาบันทึก GPS แบบสะสมบัฟเฟอร์: บันทึกปกติ 4–5 วินาที แล้วสะดุดนิ่ง 4–5 วินาที (ขยับ &lt; 2 เมตร, สปีดตก &lt; 0.6 m/s) ก่อนจะสปีดกระโดดตาม</p>
                 </div>
                 <div class="p-4 rounded-2xl bg-white/90 border border-slate-200 shadow-xs space-y-2">
                     <div class="font-bold text-rose-700 flex items-center gap-2">
@@ -124,10 +124,16 @@
                     <p>Strava ตั้งเกณฑ์ Moving Threshold ที่ 0.8 m/s (~2.9 km/h) ทุกช่วงกระตุกสั้นๆ จึงถูกนับเป็น "หยุดพัก" วิ่ง 1 ชม. เวลาจริงหายไป 15–20 นาที Pace เร็วหลอกตา</p>
                 </div>
                 <div class="p-4 rounded-2xl bg-white/90 border border-slate-200 shadow-xs space-y-2">
-                    <div class="font-bold text-emerald-700 flex items-center gap-2">
-                        <i class="fa-solid fa-wand-magic-sparkles text-emerald-500"></i> 3. Smart Resampling & Smoothing
+                    <div class="font-bold text-sky-700 flex items-center gap-2">
+                        <i class="fa-solid fa-location-crosshairs text-sky-500"></i> 3. Spike Removal
                     </div>
-                    <p>ระบบปรับ Trackpoints เป็น 1 วิสม่ำเสมอ, เกลี่ย GPS Moving Window, คงจุดหยุดพักจริง (Genuine Pauses) และตรึงระยะทางตรงเดิม 100%</p>
+                    <p>ตรวจจับและลบจุด GPS ดีดออกข้างทาง (เช่น วิ่งผ่านตึกสูงหรือใต้ทางด่วน) โดยเช็คทั้งความเร็วและระยะอ้อม ไม่กระทบจังหวะวิ่งปกติ</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-white/90 border border-slate-200 shadow-xs space-y-2">
+                    <div class="font-bold text-emerald-700 flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-emerald-500"></i> 4. Route Smoothing
+                    </div>
+                    <p>แบ่งช่วงวิ่งกับจุดหยุดพักจริงก่อนเกลี่ย รองรับ <strong>Gaussian</strong> (โค้งเนียนลื่นตา &gt;65%) และ <strong>Savitzky-Golay</strong> (รักษามุมโค้งหักศอกไม่ตัดโค้ง)</p>
                 </div>
             </div>
         </div>
@@ -138,8 +144,11 @@
                 <div class="flex items-center gap-3">
                     <span class="p-2.5 rounded-xl bg-orange-50 text-orange-600"><i class="fa-solid fa-sliders"></i></span>
                     <div>
-                        <h3 class="font-bold text-slate-800 text-sm sm:text-base">ตั้งค่าพารามิเตอร์การซ่อมแซม (Settings)</h3>
-                        <p class="text-xs text-slate-500">ปรับแต่งขนาด Rolling Window และระยะเวลาขั้นต่ำของการหยุดพักจริง</p>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="font-bold text-slate-800 text-sm sm:text-base">ตั้งค่าพารามิเตอร์การซ่อมแซมและเกลี่ยเส้นทาง (Settings)</h3>
+                            <span id="settings-summary-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-orange-50 text-orange-700 border border-orange-200 mono-font">Medium &bull; Gaussian 9s &times;2</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">เลือกระดับความเนียน อัลกอริทึมเกลี่ย GPS การลบจุดกระโดด และเกณฑ์หยุดพักจริง</p>
                     </div>
                 </div>
                 <button class="text-slate-400 hover:text-slate-600 transition-transform duration-200" id="settings-arrow">
@@ -147,35 +156,98 @@
                 </button>
             </div>
 
-            <div id="settings-body" class="hidden mt-5 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-6">
-                <!-- Smoothing Window -->
-                <div class="space-y-2">
-                    <div class="flex justify-between items-center text-xs font-medium">
-                        <label class="text-slate-700">Smoothing Window (วินาที)</label>
-                        <span id="window-val" class="text-orange-600 font-bold">7 วิ</span>
+            <div id="settings-body" class="hidden mt-5 pt-5 border-t border-slate-100 space-y-6">
+                <!-- Row 1: Preset & Method -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Smooth Preset -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-xs font-medium">
+                            <label class="text-slate-700">ระดับความเนียนเส้นทาง (Smooth Level Preset)</label>
+                            <span id="preset-badge" class="text-orange-600 font-bold">Medium (แนะนำ)</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" data-preset="light" class="preset-btn px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition text-center">
+                                <div class="font-bold">Light</div>
+                                <div class="text-[10px] opacity-80">7s &times; 1 รอบ</div>
+                            </button>
+                            <button type="button" data-preset="medium" class="preset-btn px-3 py-2 rounded-xl text-xs font-medium border border-orange-500 bg-orange-50 text-orange-700 transition text-center shadow-xs">
+                                <div class="font-bold">Medium</div>
+                                <div class="text-[10px] opacity-80">9s &times; 2 รอบ</div>
+                            </button>
+                            <button type="button" data-preset="strong" class="preset-btn px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition text-center">
+                                <div class="font-bold">Strong</div>
+                                <div class="text-[10px] opacity-80">13s &times; 3 รอบ</div>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500">เลือกค่าแนะนำสำเร็จรูป หรือปรับตัวเลื่อนด้านล่างเพื่อตั้งค่าเอง (Custom)</p>
                     </div>
-                    <input type="range" id="window-slider" min="3" max="21" step="2" value="7" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-500">
-                    <p class="text-[11px] text-slate-500">ขนาดหน้าต่าง Rolling Average สำหรับเกลี่ยพิกัด (แนะนำ: 7 วินาที)</p>
+
+                    <!-- Smoothing Method -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-xs font-medium">
+                            <label for="method-select" class="text-slate-700">อัลกอริทึมเกลี่ยเส้นทาง (GPS Smoothing Method)</label>
+                        </div>
+                        <select id="method-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500 transition">
+                            <option value="gaussian" selected>Gaussian Filter (ค่าเริ่มต้น — เส้นโค้งเนียนลื่นตาที่สุด)</option>
+                            <option value="sg">Savitzky-Golay / SG (รักษามุมเลี้ยวหักศอกและระยะ GPS ไม่ตัดโค้ง)</option>
+                            <option value="boxcar">Boxcar (Rolling Average แบบพื้นฐาน)</option>
+                            <option value="none">None (Resample 1 วินาทีอย่างเดียว ไม่เกลี่ยพิกัด)</option>
+                        </select>
+                        <p id="method-hint" class="text-[11px] text-slate-500">Gaussian เหมาะกับการวิ่งทั่วไป ลดความแกว่งซิกแซกบนแผนที่ Strava ได้มากที่สุด</p>
+                    </div>
                 </div>
 
-                <!-- Min Stop Duration -->
-                <div class="space-y-2">
-                    <div class="flex justify-between items-center text-xs font-medium">
-                        <label class="text-slate-700">Genuine Stop Duration (วินาที)</label>
-                        <span id="stop-val" class="text-orange-600 font-bold">15 วิ</span>
+                <!-- Row 2: Sliders -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-2 border-t border-slate-100">
+                    <!-- Smoothing Window -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-xs font-medium">
+                            <label class="text-slate-700">Smoothing Window (วินาที)</label>
+                            <span id="window-val" class="text-orange-600 font-bold mono-font">9 วิ</span>
+                        </div>
+                        <input type="range" id="window-slider" min="3" max="21" step="2" value="9" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-500">
+                        <p class="text-[11px] text-slate-500">ขนาดหน้าต่างสำหรับเกลี่ยพิกัด (Gaussian แนะนำ 9 วิ, SG แนะนำ 11 วิ)</p>
                     </div>
-                    <input type="range" id="stop-slider" min="5" max="60" step="5" value="15" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-500">
-                    <p class="text-[11px] text-slate-500">ระยะเวลาหยุดนิ่งที่ถือเป็นการหยุดจริง (เช่น ติดไฟแดง, พักดื่มน้ำ) จะไม่ถูกเกลี่ย</p>
-                </div>
 
-                <!-- Speed Threshold -->
-                <div class="space-y-2">
-                    <div class="flex justify-between items-center text-xs font-medium">
-                        <label class="text-slate-700">Strava Speed Threshold (m/s)</label>
-                        <span id="thresh-val" class="text-orange-600 font-bold">0.8 m/s (2.88 km/h)</span>
+                    <!-- Smoothing Passes -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-xs font-medium">
+                            <label class="text-slate-700">จำนวนรอบการเกลี่ย (Passes)</label>
+                            <span id="passes-val" class="text-orange-600 font-bold mono-font">2 รอบ</span>
+                        </div>
+                        <input type="range" id="passes-slider" min="1" max="5" step="1" value="2" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-500">
+                        <p class="text-[11px] text-slate-500">ยิ่งเกลี่ยหลายรอบเส้นทางยิ่งเนียน (แนะนำ: 2 รอบ)</p>
                     </div>
-                    <input type="range" id="thresh-slider" min="0.4" max="1.5" step="0.1" value="0.8" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-500">
-                    <p class="text-[11px] text-slate-500">เกณฑ์ความเร็วขั้นต่ำที่ Strava ใช้ตัดสินว่ากำลังวิ่งอยู่</p>
+
+                    <!-- Max GPS Spike Speed -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-xs font-medium">
+                            <label class="text-slate-700">ลบจุด GPS กระโดด (Max Speed)</label>
+                            <span id="maxspeed-val" class="text-orange-600 font-bold mono-font">10 m/s (36 km/h)</span>
+                        </div>
+                        <input type="range" id="maxspeed-slider" min="0" max="20" step="1" value="10" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-500">
+                        <p class="text-[11px] text-slate-500">เกณฑ์ความเร็วลบจุด GPS ดีดออกข้างทาง (ตั้งเป็น 0 เพื่อปิดการลบจุดกระโดด)</p>
+                    </div>
+
+                    <!-- Min Stop Duration -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-xs font-medium">
+                            <label class="text-slate-700">Genuine Stop Duration (วินาที)</label>
+                            <span id="stop-val" class="text-orange-600 font-bold mono-font">15 วิ</span>
+                        </div>
+                        <input type="range" id="stop-slider" min="5" max="60" step="5" value="15" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-500">
+                        <p class="text-[11px] text-slate-500">ระยะเวลาหยุดนิ่งที่ถือเป็นการหยุดจริง (แยก segment ออกก่อนเกลี่ย)</p>
+                    </div>
+
+                    <!-- Speed Threshold -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-xs font-medium">
+                            <label class="text-slate-700">Strava Speed Threshold (m/s)</label>
+                            <span id="thresh-val" class="text-orange-600 font-bold mono-font">0.8 m/s (2.88 km/h)</span>
+                        </div>
+                        <input type="range" id="thresh-slider" min="0.4" max="1.5" step="0.1" value="0.8" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-500">
+                        <p class="text-[11px] text-slate-500">เกณฑ์ความเร็วขั้นต่ำที่ Strava ใช้ตัดสินว่ากำลังเคลื่อนที่อยู่</p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -236,12 +308,13 @@
                         <i class="fa-solid fa-circle-check"></i>
                     </div>
                     <div>
-                        <h4 class="text-emerald-800 font-bold text-base flex items-center gap-2">
-                            ซ่อมแซมข้อมูลสำเร็จ!
+                        <h4 class="text-emerald-800 font-bold text-base flex items-center gap-2 flex-wrap">
+                            ซ่อมแซมและเกลี่ยเส้นทางสำเร็จ!
                             <span id="res-badge-filename" class="text-xs font-normal text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-md mono-font"></span>
+                            <span id="res-badge-smoothness" class="text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-md"></span>
                         </h4>
                         <p class="text-slate-600 text-xs sm:text-sm mt-0.5">
-                            กู้คืนเวลาที่ขาดหายไปได้ <strong id="res-regained-time" class="text-emerald-700 font-extrabold text-sm sm:text-base mono-font">+00:00</strong> นาที พร้อมปรับสปีดและเพซกลับสู่ค่าการวิ่งจริง
+                            กู้คืนเวลาที่ขาดหายไปได้ <strong id="res-regained-time" class="text-emerald-700 font-extrabold text-sm sm:text-base mono-font">+00:00</strong> นาที พร้อมลดความแกว่ง GPS ลง <strong id="res-jitter-reduction" class="text-orange-600 font-bold mono-font">0%</strong>
                         </p>
                     </div>
                 </div>
@@ -300,7 +373,7 @@
                     </div>
                     <div class="mt-2 text-[11px] text-slate-500 flex items-center gap-1">
                         <i class="fa-solid fa-lock text-sky-500"></i>
-                        <span>ระยะทางคงเดิม 100%</span>
+                        <span id="stat-gps-dist">GPS: 0.00 กม.</span>
                     </div>
                 </div>
 
@@ -322,9 +395,12 @@
 
             <!-- Detailed Diagnostics Table -->
             <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
-                <h4 class="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
-                    <i class="fa-solid fa-chart-simple text-orange-500"></i> รายละเอียดการวิเคราะห์และซ่อมแซมจุดพิกัด (Diagnostics)
-                </h4>
+                <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+                    <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-chart-simple text-orange-500"></i> รายละเอียดการวิเคราะห์และซ่อมแซมจุดพิกัด (Diagnostics)
+                    </h4>
+                    <span id="diag-method-info" class="text-[11px] mono-font text-slate-500 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">Method: gaussian &bull; Window: 9s &bull; Passes: 2</span>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
                         <thead class="text-slate-500 bg-slate-50 uppercase text-[10px] tracking-wider border-b border-slate-100">
@@ -343,16 +419,40 @@
                                 <td class="py-3 px-3 text-slate-500">Resampled ให้เป็น 1 วินาทีสม่ำเสมอ</td>
                             </tr>
                             <tr>
-                                <td class="py-3 px-3 font-medium text-slate-800">จุดสะดุด GPS Buffer (>2s)</td>
+                                <td class="py-3 px-3 font-medium text-slate-800">จุดสะดุด GPS Buffer (&gt;2s)</td>
                                 <td id="diag-gaps" class="py-3 px-3 mono-font text-rose-500">-</td>
                                 <td class="py-3 px-3 mono-font text-emerald-600 font-semibold">0 จุด (เกลี่ยเรียบ)</td>
                                 <td class="py-3 px-3 text-slate-500">ลบรอยกระตุกที่ทำให้สปีดตกชั่วคราว</td>
                             </tr>
                             <tr>
+                                <td class="py-3 px-3 font-medium text-slate-800">จุด GPS กระโดด (Spikes)</td>
+                                <td id="diag-spikes-orig" class="py-3 px-3 mono-font">-</td>
+                                <td id="diag-spikes-new" class="py-3 px-3 mono-font text-emerald-600 font-semibold">-</td>
+                                <td class="py-3 px-3 text-slate-500">แก้จุดพิกัดที่เด้งออกข้างทางผิดปกติ</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-3 font-medium text-slate-800">ความเร็ว GPS สูงสุด (Max Speed)</td>
+                                <td id="diag-maxspd-orig" class="py-3 px-3 mono-font text-rose-500">-</td>
+                                <td id="diag-maxspd-new" class="py-3 px-3 mono-font text-emerald-600 font-semibold">-</td>
+                                <td class="py-3 px-3 text-slate-500">ลดสปีดพุ่งหลอกตาจาก GPS Catch-up burst</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-3 font-medium text-slate-800">ความแกว่งเส้นทาง (Heading Jitter)</td>
+                                <td id="diag-jitter-orig" class="py-3 px-3 mono-font text-rose-500">-</td>
+                                <td id="diag-jitter-new" class="py-3 px-3 mono-font text-emerald-600 font-semibold">-</td>
+                                <td class="py-3 px-3 text-slate-500">เส้นทางบนแผนที่เนียนขึ้น ลดอาการซิกแซก</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-3 font-medium text-slate-800">ระยะทาง GPS (Haversine)</td>
+                                <td id="diag-gpsdist-orig" class="py-3 px-3 mono-font">-</td>
+                                <td id="diag-gpsdist-new" class="py-3 px-3 mono-font text-sky-600 font-semibold">-</td>
+                                <td class="py-3 px-3 text-slate-500">ระยะที่บันทึกใน TCX คงเดิม 100% (ใช้ SG หากต้องการคงระยะ GPS เป๊ะ)</td>
+                            </tr>
+                            <tr>
                                 <td class="py-3 px-3 font-medium text-slate-800">จุดหยุดพักจริง (Genuine Pauses)</td>
                                 <td id="diag-stops-count" class="py-3 px-3 mono-font">-</td>
                                 <td id="diag-stops-preserved" class="py-3 px-3 mono-font text-emerald-600 font-semibold">-</td>
-                                <td class="py-3 px-3 text-slate-500">คงการหยุดพักจริง (เช่น ติดไฟแดง) ไว้อย่างถูกต้อง</td>
+                                <td class="py-3 px-3 text-slate-500">แยกช่วงหยุดพักเป็น Segment ต่างหากก่อนเกลี่ย</td>
                             </tr>
                             <tr>
                                 <td class="py-3 px-3 font-medium text-slate-800">Timezone Offset</td>
@@ -368,14 +468,20 @@
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Route Map -->
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col">
-                    <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
                         <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
                             <i class="fa-solid fa-map-location-dot text-orange-500"></i> แผนที่เส้นทางการวิ่ง (GPS Track)
                         </h4>
-                        <div class="flex items-center gap-2 text-[11px] text-slate-500 font-medium">
-                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span> จุดเริ่ม
-                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500"></span> จุดสิ้นสุด
-                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500"></span> จุดพัก
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 cursor-pointer select-none bg-slate-50 hover:bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg transition">
+                                <input type="checkbox" id="toggle-orig-track" class="accent-slate-600 rounded cursor-pointer">
+                                <span>เทียบเส้นทางเดิม (Original)</span>
+                            </label>
+                            <div class="flex items-center gap-2 text-[11px] text-slate-500 font-medium">
+                                <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span> เริ่ม
+                                <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500"></span> จบ
+                                <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500"></span> พัก
+                            </div>
                         </div>
                     </div>
                     <div id="map" class="w-full flex-1 min-h-[340px] border border-slate-100"></div>
@@ -439,7 +545,7 @@
                             ตรวจสอบผลลัพธ์
                         </div>
                         <p class="text-slate-600">
-                            Strava จะประมวลผล Moving Time ใหม่ได้ครบตามเวลาจริง เพซเฉลี่ยจะกลับมาถูกต้อง และ Split แต่ละกิโลเมตรจะแม่นยำ 100%!
+                            Strava จะประมวลผล Moving Time ใหม่ได้ครบตามเวลาจริง เพซเฉลี่ยจะกลับมาถูกต้อง และเส้นทางบนแผนที่จะเนียนสวยขึ้น!
                         </p>
                     </div>
                 </div>
@@ -451,7 +557,7 @@
 
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 mt-12 py-6 text-center text-xs text-slate-500">
-        <p>TCX Strava Fixer &bull; พัฒนาสำหรับแก้ไขปัญหา GPS Buffer Lag บน Smartwatch &bull; ไม่มีการส่งข้อมูลขึ้นเซิร์ฟเวอร์</p>
+        <p>TCX Strava Fixer &bull; พัฒนาสำหรับแก้ไขปัญหา GPS Buffer Lag และเกลี่ยเส้นทาง GPS บน Smartwatch &bull; ไม่มีการส่งข้อมูลขึ้นเซิร์ฟเวอร์</p>
     </footer>
 
     <!-- Load Local Engine -->
